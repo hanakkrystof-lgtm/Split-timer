@@ -1,0 +1,2221 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Split Timer</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@500;700;800&display=swap" rel="stylesheet" />
+  <style>
+    body {
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      -webkit-tap-highlight-color: transparent;
+      overscroll-behavior: none;
+    }
+    .font-mono-timer {
+      font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
+      font-variant-numeric: tabular-nums;
+    }
+    @keyframes pulseGreen {
+      0% { box-shadow: inset 0 0 0 0 rgba(16, 185, 129, 0.55); }
+      100% { box-shadow: inset 0 0 0 28px rgba(16, 185, 129, 0); }
+    }
+    @keyframes pulseAmber {
+      0% { box-shadow: inset 0 0 0 0 rgba(245, 158, 11, 0.55); }
+      100% { box-shadow: inset 0 0 0 28px rgba(245, 158, 11, 0); }
+    }
+    .flash-green { animation: pulseGreen 0.35s ease-out; }
+    .flash-amber { animation: pulseAmber 0.35s ease-out; }
+  </style>
+</head>
+<body class="bg-zinc-950 text-zinc-100 min-h-screen flex flex-col select-none overflow-x-hidden">
+  <!-- Top Header -->
+  <header class="w-full px-3 sm:px-6 pt-2 pb-1 flex flex-col gap-1.5 z-30">
+    <div class="max-w-3xl w-full mx-auto flex items-center justify-between gap-2">
+      <!-- Left: Hamburger Menu + Title -->
+      <div class="flex items-center gap-2 min-w-0 relative">
+        <button type="button" id="menuBtn"
+          class="p-2 rounded-xl bg-zinc-900 border border-zinc-800 text-zinc-200 hover:bg-zinc-800 active:scale-95 transition shrink-0"
+          aria-label="Menu" title="Menu">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h16" />
+          </svg>
+        </button>
+        <h1 id="appTitle" class="text-sm sm:text-base font-extrabold tracking-tight text-zinc-100 truncate">Split Timer</h1>
+
+        <!-- Dropdown Menu -->
+        <div id="menuDropdown"
+          class="hidden absolute left-0 top-full mt-2 w-64 rounded-2xl bg-zinc-900 border border-zinc-800 shadow-2xl p-2 z-50 flex flex-col gap-1">
+          <div class="px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider text-zinc-500">Timers</div>
+          <button type="button" data-mode="split"
+            class="mode-menu-btn w-full text-left px-3 py-2 rounded-xl text-xs sm:text-sm font-semibold transition flex items-center justify-between">
+            <span>Split Timer</span>
+          </button>
+          <button type="button" data-mode="normal"
+            class="mode-menu-btn w-full text-left px-3 py-2 rounded-xl text-xs sm:text-sm font-semibold transition flex items-center justify-between">
+            <span>Normal Timer</span>
+          </button>
+
+          <div class="my-1 border-t border-zinc-800"></div>
+          <div class="px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider text-zinc-500">Algorithms · Quick solves for…</div>
+          <button type="button" data-alg-tab="oll"
+            class="alg-menu-btn w-full text-left px-3 py-2 rounded-xl text-xs sm:text-sm font-semibold text-zinc-300 hover:bg-zinc-800 transition flex items-center justify-between">
+            <span>3x3 OLL</span>
+            <span class="text-zinc-500 text-xs">→</span>
+          </button>
+          <button type="button" data-alg-tab="pll"
+            class="alg-menu-btn w-full text-left px-3 py-2 rounded-xl text-xs sm:text-sm font-semibold text-zinc-300 hover:bg-zinc-800 transition flex items-center justify-between">
+            <span>3x3 PLL</span>
+            <span class="text-zinc-500 text-xs">→</span>
+          </button>
+          <button type="button" data-alg-tab="2x2"
+            class="alg-menu-btn w-full text-left px-3 py-2 rounded-xl text-xs sm:text-sm font-semibold text-zinc-300 hover:bg-zinc-800 transition flex items-center justify-between">
+            <span>2x2 Ortega</span>
+            <span class="text-zinc-500 text-xs">→</span>
+          </button>
+          <button type="button" data-alg-tab="parity"
+            class="alg-menu-btn w-full text-left px-3 py-2 rounded-xl text-xs sm:text-sm font-semibold text-zinc-300 hover:bg-zinc-800 transition flex items-center justify-between">
+            <span>4x4–7x7 Parity</span>
+            <span class="text-zinc-500 text-xs">→</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Right: Reset, Settings, History -->
+      <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
+        <button type="button" id="settingsBtn"
+          class="p-2 rounded-xl bg-zinc-900 border border-zinc-800 text-zinc-300 hover:text-zinc-100 hover:bg-zinc-800 active:scale-95 transition shrink-0"
+          aria-label="Settings" title="Settings">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z" />
+            <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+          </svg>
+        </button>
+        <div id="headerNavSwitcher" class="relative inline-grid grid-cols-3 items-center p-0.5 rounded-xl bg-zinc-900 border border-zinc-800">
+          <span id="navSliderThumb" class="pointer-events-none absolute top-0.5 bottom-0.5 left-0.5 w-[calc((100%-0.25rem)/3)] rounded-[10px] bg-zinc-800 border border-emerald-500/40 transition-transform duration-200 ease-out" style="transform: translateX(100%);"></span>
+          <button type="button" id="timerNavBtn"
+            class="relative z-10 text-xs sm:text-sm font-semibold px-2.5 py-1 rounded-[10px] text-emerald-300 active:scale-95 transition flex items-center justify-center">
+            <span>Timer</span>
+          </button>
+          <button type="button" id="historyBtn"
+            class="relative z-10 text-xs sm:text-sm font-semibold px-2.5 py-1 rounded-[10px] text-zinc-300 hover:text-zinc-100 active:scale-95 transition flex items-center justify-center gap-1">
+            <span>History</span>
+          </button>
+          <button type="button" id="moreNavBtn"
+            class="relative z-10 text-xs sm:text-sm font-semibold px-2.5 py-1 rounded-[10px] text-zinc-300 hover:text-zinc-100 active:scale-95 transition flex items-center justify-center"
+            aria-label="Stats" title="Stats">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M3 17l6-6 4 4 8-8" />
+              <path stroke-linecap="round" stroke-linejoin="round" d="M17 7h4v4" />
+            </svg>
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Cube Selector (2x2 - 7x7) -->
+    <nav id="methodSelector" class="max-w-3xl w-full mx-auto grid grid-cols-3 sm:grid-cols-6 gap-1.5">
+      <button type="button" data-method="cube2" class="method-btn px-2 py-2 rounded-xl text-xs font-semibold transition border text-center">2x2</button>
+      <button type="button" data-method="cfop4" class="method-btn px-2 py-2 rounded-xl text-xs font-semibold transition border text-center">3x3</button>
+      <button type="button" data-method="yau6" class="method-btn px-2 py-2 rounded-xl text-xs font-semibold transition border text-center">4x4</button>
+      <button type="button" data-method="cube5" class="method-btn px-2 py-2 rounded-xl text-xs font-semibold transition border text-center">5x5</button>
+      <button type="button" data-method="cube6" class="method-btn px-2 py-2 rounded-xl text-xs font-semibold transition border text-center">6x6</button>
+      <button type="button" data-method="cube7" class="method-btn px-2 py-2 rounded-xl text-xs font-semibold transition border text-center">7x7</button>
+    </nav>
+
+    <!-- Sub-method selector for Split Timer -->
+    <div id="subMethodBar" class="max-w-3xl w-full mx-auto flex items-center justify-between gap-2 flex-wrap px-0.5">
+      <div id="subMethodButtons" class="flex items-center gap-1.5 flex-wrap"></div>
+      <button type="button" id="customize3x3Btn"
+        class="hidden text-[11px] font-semibold px-2.5 py-1 rounded-lg bg-zinc-900 border border-zinc-800 text-zinc-300 hover:text-emerald-300 hover:border-emerald-500/40 transition">
+        Customize steps
+      </button>
+    </div>
+  </header>
+
+  <!-- Main Timer Touch Zone -->
+  <main id="tapZone" class="flex-1 w-full max-w-3xl mx-auto px-3 sm:px-6 pb-4 pt-0 flex flex-col justify-between gap-2 cursor-pointer relative">
+    <!-- Top-left Cancel Solve under cube selector -->
+    <div class="w-full flex items-start justify-between empty:hidden">
+      <button type="button" id="runningResetBtn"
+        class="hidden text-xs font-semibold px-3.5 py-1.5 rounded-xl bg-zinc-900 border border-zinc-700 text-zinc-300 hover:text-rose-300 hover:border-rose-500/50 shadow-lg transition">
+        Cancel solve
+      </button>
+    </div>
+
+    <!-- Scramble Card -->
+    <div id="scrambleBox" class="w-full rounded-2xl bg-zinc-900/80 border border-zinc-800/90 px-4 py-2.5 text-center">
+      <div class="flex items-center justify-between text-[11px] uppercase tracking-wider text-zinc-500 mb-1">
+        <span id="activeCubeLabel">4x4 · Yau (6 phases)</span>
+        <button type="button" id="refreshScrambleBtn" class="text-zinc-400 hover:text-zinc-100 font-semibold transition">↻ Scramble</button>
+      </div>
+      <p id="scrambleText" class="font-mono-timer text-xs sm:text-sm text-zinc-200 leading-relaxed break-words"></p>
+    </div>
+
+    <!-- Center Timer Readout -->
+    <div class="flex-1 flex flex-col items-center justify-center text-center py-4 gap-3">
+      <div class="flex items-center gap-2">
+        <span id="phaseBadge" class="px-3 py-1 rounded-full text-xs font-bold uppercase tracking-wider bg-zinc-900 border border-zinc-800 text-emerald-400">
+          Ready
+        </span>
+        <span id="stepCounter" class="text-xs font-mono-timer text-zinc-500"></span>
+      </div>
+
+      <div id="mainTimer" class="font-mono-timer text-6xl sm:text-8xl font-extrabold tracking-tight text-zinc-100 leading-none">
+        00.00
+      </div>
+
+      <div id="lastSplitInfo" class="text-xs sm:text-sm text-zinc-400 min-h-[1.25rem]"></div>
+      <p id="subHint" class="text-xs sm:text-sm text-zinc-500">Tap or press Space to start inspection</p>
+    </div>
+
+    <!-- Corner Cancel Confirm Box -->
+    <div id="cancelConfirmBox"
+      class="hidden fixed top-16 left-3 sm:left-6 z-40 rounded-2xl bg-zinc-900/95 border border-rose-500/40 shadow-2xl px-3.5 py-2.5 flex items-center gap-2.5">
+      <div class="text-left">
+        <div class="text-xs font-bold text-rose-300">Cancel solve?</div>
+        <div id="cancelCountdownText" class="text-[11px] font-mono-timer text-zinc-400">3.0s → dismiss</div>
+      </div>
+      <button type="button" id="confirmCancelSolveBtn"
+        class="px-3 py-1.5 rounded-xl bg-rose-500 hover:bg-rose-400 text-white text-xs font-bold transition">
+        Cancel
+      </button>
+    </div>
+
+    <!-- Phase Progress Bar -->
+    <div id="progressBarWrap" class="hidden w-full rounded-2xl bg-zinc-900/80 border border-zinc-800 p-3">
+      <div class="flex items-center justify-between text-[11px] text-zinc-400 mb-2">
+        <span id="progressMethodLabel" class="font-semibold text-zinc-300">4x4</span>
+        <span>Split progress</span>
+      </div>
+      <div id="progressSegments" class="flex gap-1.5 h-2.5 w-full"></div>
+    </div>
+
+    <!-- Bottom-Edge Averages (Twisty Timer style) -->
+    <div id="timerEdgeStats" class="w-full mt-auto pt-2 flex items-end justify-between text-left px-1 pointer-events-none">
+      <div class="font-mono-timer text-[11px] sm:text-xs leading-snug text-zinc-400 flex flex-col gap-0.5">
+        <div>Deviation: <span id="edgeDeviation" class="text-zinc-200 font-semibold">—</span></div>
+        <div>Mean: <span id="edgeMean" class="text-zinc-200 font-semibold">—</span></div>
+        <div>Best: <span id="edgeBest" class="text-emerald-400 font-semibold">—</span></div>
+        <div>Count: <span id="edgeCount" class="text-zinc-200 font-semibold">0</span></div>
+      </div>
+      <div class="font-mono-timer text-[11px] sm:text-xs leading-snug text-zinc-400 text-right flex flex-col gap-0.5">
+        <div>Ao5: <span id="edgeAo5" class="text-zinc-200 font-semibold">—</span></div>
+        <div>Ao12: <span id="edgeAo12" class="text-zinc-200 font-semibold">—</span></div>
+        <div>Ao50: <span id="edgeAo50" class="text-zinc-200 font-semibold">—</span></div>
+        <div>Ao100: <span id="edgeAo100" class="text-zinc-200 font-semibold">—</span></div>
+      </div>
+    </div>
+  </main>
+
+  <!-- Split Results View -->
+  <section id="resultsView" class="hidden flex-1 w-full max-w-3xl mx-auto px-3 sm:px-6 pb-8 pt-2 flex-col gap-4">
+    <div class="rounded-2xl bg-zinc-900/85 border border-zinc-800 p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+      <div>
+        <div id="resultMethodLabel" class="text-xs uppercase tracking-wider text-zinc-500 font-semibold">4x4 (6 phases)</div>
+        <div id="resultTotalTime" class="font-mono-timer text-4xl sm:text-5xl font-extrabold text-emerald-400 mt-0.5">00.00</div>
+      </div>
+      <button type="button" id="nextSolveBtn"
+        class="px-5 py-3 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-zinc-950 font-extrabold text-sm active:scale-95 transition">
+        Next solve
+      </button>
+    </div>
+
+    <!-- Stacked Phase Bar -->
+    <div class="rounded-2xl bg-zinc-900/80 border border-zinc-800 p-4">
+      <div id="stackedChart" class="w-full h-5 rounded-full overflow-hidden flex bg-zinc-800"></div>
+      <div id="chartLegend" class="flex flex-wrap gap-x-4 gap-y-1.5 mt-3 text-xs text-zinc-400"></div>
+    </div>
+
+    <!-- Phase Breakdown Table -->
+    <div class="rounded-2xl bg-zinc-900/80 border border-zinc-800 overflow-hidden">
+      <table class="w-full text-left border-collapse text-xs sm:text-sm">
+        <thead class="bg-zinc-950/70 text-zinc-400 border-b border-zinc-800">
+          <tr>
+            <th class="py-2.5 px-3 sm:px-4 font-semibold">Phase</th>
+            <th class="py-2.5 px-2 sm:px-4 font-semibold text-right">Time</th>
+            <th class="py-2.5 px-2 sm:px-4 font-semibold text-right">Share</th>
+            <th class="py-2.5 px-3 sm:px-4 font-semibold text-right">Cumul.</th>
+          </tr>
+        </thead>
+        <tbody id="splitsTableBody" class="divide-y divide-zinc-800/70"></tbody>
+      </table>
+    </div>
+
+    <div class="flex justify-end">
+      <button type="button" id="deleteResultSolveBtn"
+        class="px-4 py-2.5 rounded-xl bg-rose-500/10 border border-rose-500/35 text-rose-300 hover:bg-rose-500/20 text-xs sm:text-sm font-bold transition">
+        Delete this solve
+      </button>
+    </div>
+  </section>
+
+  <!-- History View -->
+  <section id="historyView" class="hidden flex-1 w-full max-w-3xl mx-auto px-3 sm:px-6 pb-8 pt-3 flex-col gap-5">
+    <div class="flex items-center justify-between gap-2">
+      <div>
+        <div class="flex items-center gap-2">
+          <h2 class="text-lg font-extrabold text-zinc-100">History</h2>
+          <span id="historySolvesCount" class="text-xs font-mono-timer px-2 py-0.5 rounded-full bg-zinc-900 border border-zinc-800 text-zinc-300">0 solves</span>
+        </div>
+        <p id="historyMethodSubtitle" class="text-xs text-zinc-400">Split Timer · 4x4 · Yau (6 phases)</p>
+      </div>
+      <button type="button" id="clearHistoryBtn"
+        class="text-xs font-semibold px-3 py-2 rounded-xl bg-rose-500/10 border border-rose-500/30 text-rose-300 hover:bg-rose-500/20 transition">
+        Clear all
+      </button>
+    </div>
+
+    <!-- Averages & Stats -->
+    <div class="mt-2 rounded-2xl bg-emerald-950/20 border border-emerald-500/25 p-4 flex flex-col gap-3">
+      <div class="text-[11px] font-bold uppercase tracking-wider text-emerald-300/90">Averages &amp; Stats</div>
+      <div class="grid grid-cols-3 sm:grid-cols-6 gap-2">
+        <div class="rounded-xl bg-zinc-950/70 border border-zinc-800 p-2.5 text-center">
+          <div class="text-[10px] text-zinc-500 uppercase">Best</div>
+          <div id="statPB" class="font-mono-timer text-sm sm:text-base font-bold text-emerald-400 mt-0.5">—</div>
+        </div>
+        <div class="rounded-xl bg-zinc-950/70 border border-zinc-800 p-2.5 text-center">
+          <div class="text-[10px] text-zinc-500 uppercase">Ao5</div>
+          <div id="statAo5" class="font-mono-timer text-sm sm:text-base font-bold text-zinc-100 mt-0.5">—</div>
+        </div>
+        <div class="rounded-xl bg-zinc-950/70 border border-zinc-800 p-2.5 text-center">
+          <div class="text-[10px] text-zinc-500 uppercase">Ao12</div>
+          <div id="statAo12" class="font-mono-timer text-sm sm:text-base font-bold text-zinc-100 mt-0.5">—</div>
+        </div>
+        <div class="rounded-xl bg-zinc-950/70 border border-zinc-800 p-2.5 text-center">
+          <div class="text-[10px] text-zinc-500 uppercase">Ao50</div>
+          <div id="statAo50" class="font-mono-timer text-sm sm:text-base font-bold text-zinc-100 mt-0.5">—</div>
+        </div>
+        <div class="rounded-xl bg-zinc-950/70 border border-zinc-800 p-2.5 text-center">
+          <div class="text-[10px] text-zinc-500 uppercase">Ao100</div>
+          <div id="statAo100" class="font-mono-timer text-sm sm:text-base font-bold text-zinc-100 mt-0.5">—</div>
+        </div>
+        <div class="rounded-xl bg-zinc-950/70 border border-zinc-800 p-2.5 text-center">
+          <div class="text-[10px] text-zinc-500 uppercase">Ao1000</div>
+          <div id="statAo1000" class="font-mono-timer text-sm sm:text-base font-bold text-zinc-100 mt-0.5">—</div>
+        </div>
+      </div>
+
+      <div id="phaseAvgCard" class="pt-2 border-t border-zinc-800/80 flex flex-col gap-1.5 text-xs">
+        <div class="text-[11px] font-semibold text-zinc-400">Phase Averages</div>
+        <div id="phaseAveragesList" class="flex flex-col gap-1"></div>
+      </div>
+    </div>
+
+    <!-- Individual Solves -->
+    <div class="rounded-2xl bg-zinc-900/80 border border-zinc-800 overflow-hidden">
+      <div class="px-4 py-2.5 bg-zinc-950/60 border-b border-zinc-800 flex items-center justify-between text-[11px] font-bold uppercase tracking-wider text-zinc-400">
+        <span>Individual Solves</span>
+        <span class="font-normal normal-case text-zinc-500">Hold row to delete</span>
+      </div>
+      <table class="w-full text-left border-collapse text-xs sm:text-sm">
+        <tbody id="historyTableBody" class="divide-y divide-zinc-800/70"></tbody>
+      </table>
+      <p id="emptyHistoryMsg" class="hidden py-8 text-center text-sm text-zinc-500">No solves recorded yet for this selection.</p>
+    </div>
+  </section>
+
+  <!-- Algorithms Reference View -->
+  <section id="algorithmsView" class="hidden flex-1 w-full max-w-3xl mx-auto px-3 sm:px-6 pb-8 pt-3 flex-col gap-4">
+    <div class="flex items-center justify-between gap-2">
+      <div>
+        <h2 class="text-lg font-extrabold text-zinc-100">Algorithms</h2>
+        <p class="text-xs text-zinc-400">Quick solves for OLL, PLL, Ortega &amp; parity</p>
+      </div>
+      <button type="button" id="closeAlgBtn"
+        class="text-xs font-semibold px-3 py-2 rounded-xl bg-zinc-900 border border-zinc-800 text-zinc-200 hover:bg-zinc-800 transition">
+        Back to timer
+      </button>
+    </div>
+    <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
+      <button type="button" data-alg-tab="oll" class="alg-tab-btn py-2 rounded-xl text-xs font-bold border transition">3x3 OLL</button>
+      <button type="button" data-alg-tab="pll" class="alg-tab-btn py-2 rounded-xl text-xs font-bold border transition">3x3 PLL</button>
+      <button type="button" data-alg-tab="2x2" class="alg-tab-btn py-2 rounded-xl text-xs font-bold border transition">2x2 Ortega</button>
+      <button type="button" data-alg-tab="parity" class="alg-tab-btn py-2 rounded-xl text-xs font-bold border transition">4x4–7x7 Parity</button>
+    </div>
+
+    <div id="algorithmsList" class="grid grid-cols-1 sm:grid-cols-2 gap-2.5"></div>
+  </section>
+
+  <!-- Settings Modal -->
+  <div id="settingsModal" class="hidden fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-zinc-900 border border-zinc-800 rounded-2xl p-5 max-w-sm w-full shadow-2xl flex flex-col gap-4">
+      <div class="flex items-center justify-between">
+        <h3 class="text-base font-bold text-zinc-100">Settings</h3>
+        <button type="button" id="closeSettingsBtn" class="text-zinc-400 hover:text-zinc-100 text-sm font-semibold px-2 py-1 rounded-lg hover:bg-zinc-800 transition">✕</button>
+      </div>
+
+      <label class="flex items-center justify-between gap-3 p-3 rounded-xl bg-zinc-950/70 border border-zinc-800 cursor-pointer">
+        <div>
+          <div class="text-sm font-semibold text-zinc-100">15s Inspection</div>
+          <div class="text-xs text-zinc-400">Yellow countdown before starting</div>
+        </div>
+        <input id="settingInspection" type="checkbox" class="w-5 h-5 accent-amber-400 rounded" checked />
+      </label>
+
+      <label class="flex items-center justify-between gap-3 p-3 rounded-xl bg-zinc-950/70 border border-zinc-800 cursor-pointer">
+        <div>
+          <div class="text-sm font-semibold text-zinc-100">Inspection Beeps</div>
+          <div class="text-xs text-zinc-400">Audio cues at 8s and 12s</div>
+        </div>
+        <input id="settingSound" type="checkbox" class="w-5 h-5 accent-emerald-400 rounded" checked />
+      </label>
+
+      <label class="flex items-center justify-between gap-3 p-3 rounded-xl bg-zinc-950/70 border border-zinc-800 cursor-pointer">
+        <div>
+          <div class="text-sm font-semibold text-zinc-100">Haptic Vibration</div>
+          <div class="text-xs text-zinc-400">Short vibration on splits &amp; warnings</div>
+        </div>
+        <input id="settingVibration" type="checkbox" class="w-5 h-5 accent-emerald-400 rounded" checked />
+      </label>
+
+      <!-- Import Solves & JSON Backup -->
+      <div class="p-3 rounded-xl bg-zinc-950/70 border border-zinc-800 flex flex-col gap-2">
+        <div class="flex items-center justify-between">
+          <div>
+            <div class="text-sm font-semibold text-zinc-100">Import / Backup</div>
+            <div class="text-xs text-zinc-400">CSV, text times, or JSON into Normal Timer</div>
+          </div>
+          <button type="button" id="openImportBtn"
+            class="px-3 py-1.5 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-emerald-300 text-xs font-bold transition">
+            Import
+          </button>
+        </div>
+        <button type="button" id="exportJsonBtn"
+          class="w-full py-1.5 rounded-lg bg-zinc-900 border border-zinc-800 hover:bg-zinc-800 text-zinc-300 text-xs font-semibold transition">
+          Export JSON backup
+        </button>
+      </div>
+
+      <!-- Account & Cloud Sync (Mobile <-> Tablet) -->
+      <div class="p-3 rounded-xl bg-zinc-950/70 border border-zinc-800 flex flex-col gap-2">
+        <div class="flex items-center justify-between">
+          <div class="text-sm font-semibold text-zinc-100">Cloud Sync</div>
+          <span id="syncStatusBadge" class="text-[11px] font-mono-timer text-zinc-400">Offline</span>
+        </div>
+        <input id="cloudUrlInput" type="url" placeholder="Supabase URL (optional)"
+          class="w-full px-2.5 py-1.5 rounded-lg bg-zinc-900 border border-zinc-800 text-xs text-zinc-100 placeholder:text-zinc-600 focus:outline-none focus:border-emerald-500/60" />
+        <input id="cloudKeyInput" type="password" placeholder="Supabase anon key (optional)"
+          class="w-full px-2.5 py-1.5 rounded-lg bg-zinc-900 border border-zinc-800 text-xs text-zinc-100 placeholder:text-zinc-600 focus:outline-none focus:border-emerald-500/60" />
+        <div class="grid grid-cols-2 gap-1.5">
+          <input id="authEmailInput" type="email" placeholder="Email"
+            class="px-2.5 py-1.5 rounded-lg bg-zinc-900 border border-zinc-800 text-xs text-zinc-100 placeholder:text-zinc-600 focus:outline-none focus:border-emerald-500/60" />
+          <input id="authPassInput" type="password" placeholder="Password"
+            class="px-2.5 py-1.5 rounded-lg bg-zinc-900 border border-zinc-800 text-xs text-zinc-100 placeholder:text-zinc-600 focus:outline-none focus:border-emerald-500/60" />
+        </div>
+        <div class="grid grid-cols-2 gap-1.5">
+          <button type="button" id="authSignInBtn"
+            class="py-1.5 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-zinc-100 text-xs font-semibold transition">
+            Sign in / up
+          </button>
+          <button type="button" id="syncNowBtn"
+            class="py-1.5 rounded-lg bg-emerald-500/15 border border-emerald-500/40 hover:bg-emerald-500/25 text-emerald-300 text-xs font-bold transition">
+            Sync now
+          </button>
+        </div>
+        <div id="syncFeedbackText" class="text-[11px] text-zinc-400 min-h-[1rem]"></div>
+      </div>
+
+      <button type="button" id="saveSettingsBtn" class="w-full py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-zinc-950 font-bold text-sm transition">
+        Done
+      </button>
+    </div>
+  </div>
+
+  <!-- General Import Modal -->
+  <div id="importModal" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-zinc-900 border border-zinc-800 rounded-2xl p-5 max-w-md w-full shadow-2xl flex flex-col gap-3.5">
+      <div class="flex items-center justify-between">
+        <h3 class="text-base font-bold text-zinc-100">Import solves</h3>
+        <button type="button" id="closeImportBtn" class="text-zinc-400 hover:text-zinc-100 text-sm font-semibold px-2 py-1 rounded-lg hover:bg-zinc-800 transition">✕</button>
+      </div>
+      <p class="text-xs text-zinc-400">
+        Paste times from Twisty Timer / CSV (one per line, e.g. <span class="font-mono-timer text-zinc-300">12.34</span> or <span class="font-mono-timer text-zinc-300">1:04.22, scramble</span>) or load a JSON backup.
+      </p>
+      <div class="flex items-center gap-2">
+        <select id="importCubeSelect"
+          class="px-3 py-2 rounded-xl bg-zinc-950 border border-zinc-800 text-xs font-semibold text-zinc-200 focus:outline-none">
+          <option value="cube2">2x2</option>
+          <option value="cfop4" selected>3x3</option>
+          <option value="yau6">4x4</option>
+          <option value="cube5">5x5</option>
+          <option value="cube6">6x6</option>
+          <option value="cube7">7x7</option>
+        </select>
+        <label class="flex-1 px-3 py-2 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-zinc-200 text-xs font-semibold text-center cursor-pointer transition">
+          Choose file (.csv, .txt, .json)
+          <input id="importFileInput" type="file" accept=".csv,.txt,.json,text/plain,application/json" class="hidden" />
+        </label>
+      </div>
+      <textarea id="importTextarea" rows="7" placeholder="14.82&#10;16.05, R U R' U' ...&#10;1:02.40"
+        class="w-full rounded-xl bg-zinc-950 border border-zinc-800 p-3 font-mono-timer text-xs text-zinc-100 placeholder:text-zinc-600 focus:outline-none focus:border-emerald-500/60"></textarea>
+      <div class="flex items-center justify-between text-xs">
+        <span id="importPreviewText" class="text-zinc-400">0 valid solves detected</span>
+        <button type="button" id="confirmImportBtn"
+          class="px-4 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-zinc-950 font-bold transition">
+          Import to Normal
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Custom 3x3 Steps Modal -->
+  <div id="customStepsModal" class="hidden fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-zinc-900 border border-zinc-800 rounded-2xl p-5 max-w-sm w-full shadow-2xl flex flex-col gap-3.5">
+      <div class="flex items-center justify-between">
+        <h3 class="text-base font-bold text-zinc-100">3x3 Base method</h3>
+        <button type="button" id="closeCustomStepsBtn" class="text-zinc-400 hover:text-zinc-100 text-sm font-semibold px-2 py-1 rounded-lg hover:bg-zinc-800 transition">✕</button>
+      </div>
+      <p class="text-xs text-zinc-400">Choose how you solve each 3x3 stage (option A or B).</p>
+      <div id="customStepsList" class="flex flex-col gap-2.5 max-h-72 overflow-y-auto pr-1"></div>
+      <div class="flex gap-2 pt-1">
+        <button type="button" id="resetCustomStepsBtn" class="px-3 py-2 rounded-xl bg-zinc-800 text-zinc-300 text-xs font-semibold hover:bg-zinc-700 transition">Default</button>
+        <button type="button" id="saveCustomStepsBtn" class="flex-1 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-zinc-950 font-bold text-sm transition">Save</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Clear History Confirm Modal -->
+  <div id="confirmModal" class="hidden fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-zinc-900 border border-zinc-800 rounded-2xl p-5 max-w-xs w-full shadow-2xl flex flex-col gap-4 text-center">
+      <h3 class="text-base font-bold text-zinc-100">Clear history?</h3>
+      <p class="text-xs text-zinc-400">This removes all recorded solves for the currently selected mode and cube.</p>
+      <div class="flex gap-2">
+        <button type="button" id="cancelClearBtn" class="flex-1 py-2.5 rounded-xl bg-zinc-800 text-zinc-300 font-semibold text-sm hover:bg-zinc-700 transition">Cancel</button>
+        <button type="button" id="confirmClearBtn" class="flex-1 py-2.5 rounded-xl bg-rose-500 text-white font-bold text-sm hover:bg-rose-400 transition">Delete</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Delete Single Solve Confirm Modal -->
+  <div id="deleteSingleModal" class="hidden fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-zinc-900 border border-zinc-800 rounded-2xl p-5 max-w-xs w-full shadow-2xl flex flex-col gap-4 text-center">
+      <h3 class="text-base font-bold text-zinc-100">Delete solve?</h3>
+      <p id="deleteSingleDesc" class="text-xs text-zinc-400">Remove this recorded time from history.</p>
+      <div class="flex gap-2">
+        <button type="button" id="cancelDeleteSingleBtn" class="flex-1 py-2.5 rounded-xl bg-zinc-800 text-zinc-300 font-semibold text-sm hover:bg-zinc-700 transition">Cancel</button>
+        <button type="button" id="confirmDeleteSingleBtn" class="flex-1 py-2.5 rounded-xl bg-rose-500 text-white font-bold text-sm hover:bg-rose-400 transition">Delete</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const SUB_METHODS = {
+      cube2: {
+        ortega: { label: 'Ortega', phases: ['1. Face', '2. OLL', '3. PBL'], targetPct: [40, 25, 35] },
+        cll: { label: 'CLL', phases: ['1. First Layer', '2. CLL'], targetPct: [45, 55] },
+        eg: { label: 'EG', phases: ['1. Face / Side', '2. EG-1 / EG-2'], targetPct: [40, 60] }
+      },
+      cfop4: {
+        cfop: { label: 'CFOP', phases: ['1. Cross', '2. F2L', '3. OLL', '4. PLL'], targetPct: [12, 50, 16, 22] },
+        roux: { label: 'Roux', phases: ['1. First Block', '2. Second Block', '3. CMLL', '4. LSE'], targetPct: [24, 30, 20, 26] },
+        zz: { label: 'ZZ', phases: ['1. EO-Line', '2. F2L', '3. ZBLL / OLL', '4. PLL'], targetPct: [14, 52, 16, 18] },
+        custom: { label: 'Base method', phases: ['1. Cross', '2. F2L', '3. OLL', '4. PLL'], targetPct: [12, 50, 16, 22] }
+      },
+      yau6: {
+        yau: { label: 'Yau', phases: ['1. First 2 Centers', '2. 3 Cross Edges', '3. Last 4 Centers', '4. Last Cross Edge', '5. Edge Pairing', '6. 3x3 Stage'], targetPct: [14, 10, 18, 8, 22, 28] },
+        hoya: { label: 'Hoya', phases: ['1. 4 Centers', '2. Cross Edges', '3. Last 2 Centers', '4. Edge Pairing', '5. 3x3 Stage'], targetPct: [22, 14, 12, 24, 28] }
+      },
+      cube5: {
+        yau: { label: 'Yau5', phases: ['1. Centers', '2. Edges', '3. 3x3 Stage'], targetPct: [35, 35, 30] },
+        hoya: { label: 'Redux', phases: ['1. All Centers', '2. Edge Pairing', '3. 3x3 Stage'], targetPct: [36, 34, 30] }
+      },
+      cube6: {
+        yau: { label: 'Yau6', phases: ['1. Centers', '2. Edges', '3. 3x3 Stage'], targetPct: [38, 34, 28] },
+        hoya: { label: 'Redux', phases: ['1. All Centers', '2. Edge Pairing', '3. 3x3 Stage'], targetPct: [38, 34, 28] }
+      },
+      cube7: {
+        yau: { label: 'Yau7', phases: ['1. Centers', '2. Edges', '3. 3x3 Stage'], targetPct: [40, 34, 26] },
+        hoya: { label: 'Redux', phases: ['1. All Centers', '2. Edge Pairing', '3. 3x3 Stage'], targetPct: [40, 34, 26] }
+      }
+    };
+
+    const BASE_3X3_STAGES = [
+      {
+        id: 'cross',
+        title: 'Cross',
+        bucket: 'cross',
+        options: [
+          { key: 'cross_std', label: 'Cross', steps: [{ name: 'Cross', pct: 12, bucket: 'cross' }] }
+        ]
+      },
+      {
+        id: 'f2l',
+        title: 'F2L',
+        bucket: 'f2l',
+        options: [
+          { key: 'f2l_together', label: 'A · F2L together (1 step)', steps: [{ name: 'F2L', pct: 48, bucket: 'f2l' }] },
+          { key: 'f2l_ce', label: 'B · Corners → Edges (2 steps)', steps: [{ name: 'F2L Corners', pct: 24, bucket: 'f2l' }, { name: 'F2L Edges', pct: 24, bucket: 'f2l' }] }
+        ]
+      },
+      {
+        id: 'oll',
+        title: 'OLL',
+        bucket: 'oll',
+        options: [
+          { key: 'oll_1look', label: 'A · 1-look OLL (1 step)', steps: [{ name: 'OLL', pct: 16, bucket: 'oll' }] },
+          { key: 'oll_2look', label: 'B · 2-look Cross → Corners (2 steps)', steps: [{ name: 'EO Cross', pct: 7, bucket: 'oll' }, { name: 'CO Corners', pct: 9, bucket: 'oll' }] }
+        ]
+      },
+      {
+        id: 'pll',
+        title: 'PLL',
+        bucket: 'pll',
+        options: [
+          { key: 'pll_1look', label: 'A · 1-look PLL (1 step)', steps: [{ name: 'PLL', pct: 20, bucket: 'pll' }] },
+          { key: 'pll_2look', label: 'B · 2-look Corners → Edges (2 steps)', steps: [{ name: 'CP Corners', pct: 9, bucket: 'pll' }, { name: 'EP Edges', pct: 11, bucket: 'pll' }] }
+        ]
+      }
+    ];
+
+    const METHODS = {
+      cube2: { shortName: '2x2', scrambleLen: 9, wideMoves: false, defaultSub: 'ortega' },
+      cfop4: { shortName: '3x3', scrambleLen: 20, wideMoves: false, defaultSub: 'cfop' },
+      yau6: { shortName: '4x4', scrambleLen: 40, wideMoves: true, defaultSub: 'yau' },
+      cube5: { shortName: '5x5', scrambleLen: 60, wideMoves: true, defaultSub: 'yau' },
+      cube6: { shortName: '6x6', scrambleLen: 80, wideMoves: true, defaultSub: 'yau' },
+      cube7: { shortName: '7x7', scrambleLen: 100, wideMoves: true, defaultSub: 'yau' }
+    };
+
+    const ALGORITHMS_DB = {
+      oll: [
+        { id: 'oll-1', name: 'OLL 1', alts: ["R U2 R2' F R F' U2 R' F R F'", "F (R U R' U') F' U' F (R U R' U') F'"], top: [0,0,0,0,0,0,0,0,0], side: { t:[1,1,1], r:[1,1,1], b:[1,1,1], l:[1,1,1] } },
+        { id: 'oll-2', name: 'OLL 2', alts: ["F (R U R' U') F' y F (R U R' U') F'", "r U r' U2 R U2 R' U2 r U' r'"], top: [0,0,0,0,0,0,0,1,0], side: { t:[0,1,0], r:[1,0,1], b:[0,0,0], l:[1,0,1] } },
+        { id: 'oll-3', name: 'OLL 3', alts: ["f (R U R' U') f' U' F (R U R' U') F'", "y' r' R2 U R' U R U2 R' U M'"], top: [0,0,0,0,0,0,1,1,0], side: { t:[0,0,1], r:[1,1,0], b:[0,1,0], l:[1,0,0] } },
+        { id: 'oll-4', name: 'OLL 4', alts: ["f (R U R' U') f' U F (R U R' U') F'", "y' R' U2 y R' U R' F R F' U R"], top: [0,0,0,0,0,0,0,1,1], side: { t:[1,0,0], r:[0,1,1], b:[0,1,0], l:[0,0,1] } },
+        { id: 'oll-5', name: 'OLL 5', alts: ["Lw' U2 L U L' U Lw", "r' U2 R U R' U r"], top: [0,0,1,0,0,1,0,0,0], side: { t:[1,0,0], r:[0,1,1], b:[0,0,0], l:[1,1,0] } },
+        { id: 'oll-6', name: 'OLL 6', alts: ["Rw U2 R' U' R U' Rw'", "r U2 R' U' R U' r'"], top: [1,0,0,1,0,0,0,0,0], side: { t:[0,0,1], r:[0,1,1], b:[0,0,0], l:[1,1,0] } },
+        { id: 'oll-7', name: 'OLL 7', alts: ["r U2 R' U' R U' r'", "Rw U2 R' U' R U' Rw'"], top: [0,0,1,0,0,0,0,0,1], side: { t:[0,0,1], r:[1,1,0], b:[0,1,0], l:[1,0,0] } },
+        { id: 'oll-8', name: 'OLL 8', alts: ["r' U2 R U R' U r", "Lw' U2 L U L' U Lw"], top: [1,0,0,0,0,0,1,0,0], side: { t:[1,0,0], r:[0,0,1], b:[0,1,0], l:[0,1,1] } },
+        { id: 'oll-9', name: 'OLL 9', alts: ["(R U R' U') R' F R2 U R' U' F'", "R' U' R U' R' U R' F R F' U R"], top: [0,0,1,0,0,0,0,0,0], side: { t:[0,1,1], r:[1,1,0], b:[0,0,1], l:[0,1,0] } },
+        { id: 'oll-10', name: 'OLL 10', alts: ["R U R' U R' F R F' R U2 R'", "F R' F' R U2 R U' R' U R U' R'"], top: [1,0,0,0,0,0,0,0,0], side: { t:[1,1,0], r:[0,1,0], b:[1,0,0], l:[0,1,1] } },
+        { id: 'oll-11', name: 'OLL 11', alts: ["r' R2 U R' U R U2 R' U M'", "Rw' R2 U R' U R U2 R' U M'"], top: [0,0,0,0,0,1,0,0,1], side: { t:[0,1,0], r:[1,0,1], b:[1,1,0], l:[0,0,1] } },
+        { id: 'oll-12', name: 'OLL 12', alts: ["M' R' U' R U' R' U2 R U' M r'", "F (R U R' U') F' U F (R U R' U') F'"], top: [0,0,0,1,0,0,1,0,0], side: { t:[0,1,0], r:[1,0,0], b:[0,1,1], l:[1,0,1] } },
+        { id: 'oll-13', name: 'OLL 13', alts: ["F U R U' R2 F' R U R U' R'", "r U' r' U' r U r' y' R' U R"], top: [0,0,0,0,0,0,1,0,0], side: { t:[1,1,0], r:[0,1,1], b:[0,0,1], l:[0,1,0] } },
+        { id: 'oll-14', name: 'OLL 14', alts: ["R' F R U R' F' R y' R U' R'", "F' U' L' U L2 F L' U' L' U L"], top: [0,0,0,0,0,0,0,0,1], side: { t:[0,1,1], r:[0,1,0], b:[1,0,0], l:[1,1,0] } },
+        { id: 'oll-15', name: 'OLL 15', alts: ["Lw' U' L U' L' U2 Lw", "R' F' R L' U' L U R' F R"], top: [0,0,0,0,0,0,1,0,0], side: { t:[0,1,0], r:[1,1,0], b:[1,0,1], l:[0,1,0] } },
+        { id: 'oll-16', name: 'OLL 16', alts: ["Rw U R' U R U2 Rw'", "r U R' U R U2 r'"], top: [0,0,0,0,0,0,0,0,1], side: { t:[0,1,0], r:[0,1,0], b:[1,0,1], l:[0,1,1] } },
+        { id: 'oll-17', name: 'OLL 17', alts: ["R U R' U R' F R F' U2 R' F R F'", "F R' F' R2 r' U R' U' r U' R' U' M'"], top: [0,0,0,0,0,0,0,0,0], side: { t:[1,0,1], r:[1,1,1], b:[0,1,0], l:[1,1,1] } },
+        { id: 'oll-18', name: 'OLL 18', alts: ["r U R' U R U2 r' U' R U' R' U2 R U' R'", "F (R U R' U') F' U' F (R U R' U')2 F'"], top: [0,0,0,0,0,0,0,0,0], side: { t:[1,1,1], r:[0,1,0], b:[1,1,1], l:[0,1,0] } },
+        { id: 'oll-19', name: 'OLL 19', alts: ["r' R U R U R' U' r R2' F R F'", "M U R U R' U' M' R' F R F'"], top: [0,0,0,0,0,0,0,0,0], side: { t:[0,1,0], r:[1,1,1], b:[1,0,1], l:[1,1,1] } },
+        { id: 'oll-20', name: 'OLL 20', alts: ["Rw U R' U' M2 U R U' R' U' M'", "r U R' U' M2 U R U' R' U' M'"], top: [0,0,0,0,0,0,0,0,0], side: { t:[0,1,0], r:[0,1,0], b:[0,1,0], l:[0,1,0] } },
+        { id: 'oll-21', name: 'OLL 21', alts: ["F (R U R' U')3 F'", "R U2 R' U' R U R' U' R U' R'"], top: [0,1,0,1,1,1,0,1,0], side: { t:[1,0,1], r:[0,0,0], b:[1,0,1], l:[0,0,0] } },
+        { id: 'oll-22', name: 'OLL 22', alts: ["R U2 R2' U' R2 U' R2' U2 R", "F (R U R' U') (R U R' U') F'"], top: [0,1,0,1,1,1,0,1,0], side: { t:[1,0,1], r:[1,0,0], b:[0,0,0], l:[0,0,1] } },
+        { id: 'oll-23', name: 'OLL 23', alts: ["R2 D R' U2 R D' R' U2 R'", "R U2 R D R' U2 R D' R2"], top: [0,1,0,1,1,1,0,1,0], side: { t:[1,0,1], r:[0,0,0], b:[1,0,1], l:[0,0,0] } },
+        { id: 'oll-24', name: 'OLL 24', alts: ["Rw U R' U' L' U R U' x'", "r U R' U' L' U R U' x'"], top: [0,1,0,1,1,1,0,1,0], side: { t:[0,0,0], r:[1,0,1], b:[0,0,0], l:[1,0,1] } },
+        { id: 'oll-25', name: 'OLL 25', alts: ["F' R U R' U' R' F R", "R' F R B' R' F' R B"], top: [0,1,0,1,1,1,0,1,0], side: { t:[0,0,1], r:[0,0,1], b:[1,0,0], l:[1,0,0] } },
+        { id: 'oll-26', name: 'OLL 26', alts: ["R U2 R' U' R U' R'", "y2 L' U2 L U L' U L"], top: [0,1,0,1,1,1,0,1,0], side: { t:[0,0,1], r:[1,0,0], b:[1,0,0], l:[0,0,1] } },
+        { id: 'oll-27', name: 'OLL 27', alts: ["R U R' U R U2 R'", "L' U' L U' L' U2 L"], top: [0,1,0,1,1,1,0,1,0], side: { t:[1,0,0], r:[0,0,1], b:[0,0,1], l:[1,0,0] } },
+        { id: 'oll-28', name: 'OLL 28', alts: ["r U R' U' r' R U R U' R'", "Rw U R' U' Rw' R U R U' R'"], top: [0,1,0,1,1,1,0,1,0], side: { t:[0,0,0], r:[1,0,1], b:[1,0,1], l:[0,0,0] } },
+        { id: 'oll-29', name: 'OLL 29', alts: ["(R U R' U') R U' R' F' U' F R U R'", "y R2 U R' U R' U' R U' R2 U' R' U R"], top: [0,1,0,1,1,0,0,1,1], side: { t:[1,0,0], r:[0,1,0], b:[0,0,1], l:[1,0,1] } },
+        { id: 'oll-30', name: 'OLL 30', alts: ["F R' F R2 U' R' U' R U R' F2", "y2 R2 U' R U' R U R' U R2 U R U' R'"], top: [0,1,0,0,1,1,1,1,0], side: { t:[0,0,1], r:[1,0,1], b:[1,0,0], l:[0,1,0] } },
+        { id: 'oll-31', name: 'OLL 31', alts: ["R' U' F U R U' R' F' R", "S R U R' U' f' U' F"], top: [0,1,0,1,1,1,0,1,0], side: { t:[0,0,0], r:[1,0,0], b:[1,0,1], l:[0,0,1] } },
+        { id: 'oll-32', name: 'OLL 32', alts: ["L U F' U' L' U L F L'", "R U B' U' R' U R B R'"], top: [0,1,0,1,1,1,0,1,0], side: { t:[0,0,0], r:[1,0,0], b:[1,0,1], l:[0,0,1] } },
+        { id: 'oll-33', name: 'OLL 33', alts: ["(R U R' U') (R' F R F')", "F R U' R' U' R U R' F'"], top: [0,1,0,1,1,1,0,1,0], side: { t:[1,0,1], r:[0,0,0], b:[0,0,0], l:[1,0,1] } },
+        { id: 'oll-34', name: 'OLL 34', alts: ["R U R2' U' R' F R U R U' F'", "F (R U R' U') F' R' F (R U R' U') F' R"], top: [0,1,0,1,1,1,0,1,0], side: { t:[1,0,1], r:[1,0,0], b:[0,0,0], l:[0,0,1] } },
+        { id: 'oll-35', name: 'OLL 35', alts: ["R U2 R2' F R F' R U2 R'", "F (R U R' U') F' R2 U2 R' U' R U' R2"], top: [0,1,0,1,1,1,0,1,0], side: { t:[0,0,1], r:[1,0,0], b:[1,0,0], l:[0,0,1] } },
+        { id: 'oll-36', name: 'OLL 36', alts: ["L' U' L U' L' U L U L F' L' F", "R' U' R U' R' U R U R B' R' B"], top: [0,1,0,1,1,1,0,1,0], side: { t:[1,0,0], r:[0,0,1], b:[0,0,1], l:[1,0,0] } },
+        { id: 'oll-37', name: 'OLL 37', alts: ["F R' F' R U R U' R'", "F (R U R' U') F'"], top: [0,1,0,1,1,1,0,1,0], side: { t:[0,0,0], r:[1,0,1], b:[0,0,0], l:[1,0,1] } },
+        { id: 'oll-38', name: 'OLL 38', alts: ["R U R' U R U' R' U' R' F R F'", "L' U' L U' L' U L U L F' L' F"], top: [0,1,0,1,1,1,0,1,0], side: { t:[1,0,0], r:[1,0,1], b:[0,0,1], l:[0,0,0] } },
+        { id: 'oll-39', name: 'OLL 39', alts: ["L F' L' U' L U F U' L'", "R' F' R U R U' R' F U R"], top: [0,1,0,1,1,1,0,1,0], side: { t:[0,0,1], r:[0,0,0], b:[1,0,0], l:[1,0,1] } },
+        { id: 'oll-40', name: 'OLL 40', alts: ["R' F R U R' U' F' U R", "F R' F' R U R U' R'"], top: [0,1,0,1,1,1,0,1,0], side: { t:[1,0,0], r:[1,0,1], b:[0,0,1], l:[0,0,0] } },
+        { id: 'oll-41', name: 'OLL 41', alts: ["(R U R' U R U2 R') F (R U R' U') F'", "R2 U R' U R' U' R U' R2 U' F (R U R' U') F'"], top: [0,1,0,1,1,1,0,1,0], side: { t:[1,0,1], r:[0,0,0], b:[1,0,1], l:[0,0,0] } },
+        { id: 'oll-42', name: 'OLL 42', alts: ["R' U' R U' R' U2 R F (R U R' U') F'", "R' F R2 U' R' U' R U R' F2 U2 R"], top: [0,1,0,1,1,1,0,1,0], side: { t:[0,0,0], r:[1,0,1], b:[0,0,0], l:[1,0,1] } },
+        { id: 'oll-43', name: 'OLL 43', alts: ["F' U' L' U L F", "R' U' F' U F R"], top: [0,1,0,1,1,1,0,0,0], side: { t:[1,0,0], r:[1,1,0], b:[0,1,0], l:[0,0,1] } },
+        { id: 'oll-44', name: 'OLL 44', alts: ["F U R U' R' F'", "L U F U' F' L'"], top: [0,1,0,1,1,1,0,0,0], side: { t:[0,0,1], r:[1,0,0], b:[0,1,0], l:[0,1,1] } },
+        { id: 'oll-45', name: 'OLL 45', alts: ["F (R U R' U') F'", "R U R' U' R' F R F'"], top: [0,1,0,1,1,1,0,0,0], side: { t:[0,0,0], r:[1,0,1], b:[0,1,0], l:[1,0,1] } },
+        { id: 'oll-46', name: 'OLL 46', alts: ["R' F (R U R' U') F' U R", "R' U' R' F R F' U R"], top: [0,1,0,0,1,0,0,1,0], side: { t:[1,0,1], r:[1,0,0], b:[0,0,0], l:[1,0,1] } },
+        { id: 'oll-47', name: 'OLL 47', alts: ["F' (L' U' L U) F (L' U' L U) F'", "R' U' R' F R F' R' F R F' U R"], top: [0,1,0,0,1,0,0,1,0], side: { t:[1,0,1], r:[1,0,1], b:[0,0,0], l:[1,0,0] } },
+        { id: 'oll-48', name: 'OLL 48', alts: ["F (R U R' U') F' (R U R' U') F'", "R U R' U R' F R F' R U2 R'"], top: [0,1,0,0,1,0,0,1,0], side: { t:[0,0,0], r:[1,0,1], b:[1,0,1], l:[1,0,1] } },
+        { id: 'oll-49', name: 'OLL 49', alts: ["R' F R' F' R2 U2 y R' F R F'", "r U' r2 U r2 U r2 U' r"], top: [0,1,0,0,1,0,0,1,0], side: { t:[1,0,1], r:[1,0,1], b:[1,0,0], l:[0,0,1] } },
+        { id: 'oll-50', name: 'OLL 50', alts: ["R' F R2 U' R2' U' R2 U R' F' R U R' U' R' F R F'", "r' U r2 U' r2' U' r2 U r'"], top: [0,1,0,0,1,0,0,1,0], side: { t:[1,0,1], r:[0,0,1], b:[1,0,1], l:[1,0,0] } },
+        { id: 'oll-51', name: 'OLL 51', alts: ["F (R U R' U') (R U R' U') F'", "f (R U R' U') f' U' F (R U R' U') F'"], top: [0,1,0,0,1,0,0,1,0], side: { t:[1,0,1], r:[0,0,0], b:[1,0,1], l:[0,0,0] } },
+        { id: 'oll-52', name: 'OLL 52', alts: ["R' F' U' F U R U' R' U R", "R U R' U R d' R U' R' F'"], top: [0,1,0,0,1,0,0,1,0], side: { t:[0,0,0], r:[1,0,1], b:[0,0,0], l:[1,0,1] } },
+        { id: 'oll-53', name: 'OLL 53', alts: ["l' U2 L U L' U' L U L' U l", "r' U' R U' R' U R' U R U2 r'"], top: [0,1,0,0,1,0,0,1,0], side: { t:[1,0,1], r:[1,0,0], b:[1,0,1], l:[1,0,0] } },
+        { id: 'oll-54', name: 'OLL 54', alts: ["r U2 R' U' R U R' U' R U' r'", "Lw U2 L' U' L U L' U' L U' Lw'"], top: [0,1,0,0,1,0,0,1,0], side: { t:[1,0,1], r:[0,0,1], b:[1,0,1], l:[0,0,1] } },
+        { id: 'oll-55', name: 'OLL 55', alts: ["R' F R U R U' R2' F' R2 U' R' U R U R'", "R U2 R2' U' R U' R' U2 F R F'"], top: [0,1,0,0,1,0,0,1,0], side: { t:[1,0,1], r:[1,0,1], b:[1,0,1], l:[0,0,0] } },
+        { id: 'oll-56', name: 'OLL 56', alts: ["r' U' r U' R' U R U' R' U R r' U r", "F (R U R' U') F' r' U' R U' R' U2 r"], top: [0,1,0,0,1,0,0,1,0], side: { t:[1,0,1], r:[0,0,0], b:[1,0,1], l:[1,0,1] } },
+        { id: 'oll-57', name: 'OLL 57', alts: ["(R U R' U') M' (U R U' r')", "R U R' U' M' U R U' Rw'"], top: [0,1,0,1,1,1,0,1,0], side: { t:[0,0,0], r:[0,0,0], b:[0,0,0], l:[0,0,0] } }
+      ],
+      pll: [
+        { id: 'pll-aa', name: 'PLL · Aa', alts: ["x R' U R' D2 R U' R' D2 R2 x'", "l' U R' D2 R U' R' D2 R2"], pllType: 'aa' },
+        { id: 'pll-ab', name: 'PLL · Ab', alts: ["x R2 D2 R U R' D2 R U' R x'", "l U' R D2 R' U R D2 R2"], pllType: 'ab' },
+        { id: 'pll-e', name: 'PLL · E', alts: ["x' R U' R' D R U R' D' R U R' D R U' R' D' x", "R2 U R' U' y (R U R' U')2 R U R' y' R U' R2"], pllType: 'e' },
+        { id: 'pll-f', name: 'PLL · F', alts: ["R' U' F' R U R' U' R' F R2 U' R' U' R U R' U R", "R' U R U' R2 F' U' F U R F R' F' R2"], pllType: 'f' },
+        { id: 'pll-ga', name: 'PLL · Ga', alts: ["R2 U R' U R' U' R U' R2 U' D R' U R D'", "R2 u R' U R' U' R u' R2 y' R' U R"], pllType: 'ga' },
+        { id: 'pll-gb', name: 'PLL · Gb', alts: ["R' U' R U D' R2 U R' U R U' R U' R2 D", "F' U' F R2 u R' U R U' R u' R2"], pllType: 'gb' },
+        { id: 'pll-gc', name: 'PLL · Gc', alts: ["R2 U' R U' R U R' U R2 U D' R U' R' D", "R2 u' R U' R U R' u R2 y R U' R'"], pllType: 'gc' },
+        { id: 'pll-gd', name: 'PLL · Gd', alts: ["R U R' U' D R2 U' R U' R' U R' U R2 D'", "R U R' y' R2 u' R U' R' U R' u R2"], pllType: 'gd' },
+        { id: 'pll-h', name: 'PLL · H', alts: ["M2 U M2 U2 M2 U M2", "M2 U' M2 U2 M2 U' M2"], pllType: 'h' },
+        { id: 'pll-ja', name: 'PLL · Ja', alts: ["x R2 F R F' R U2 r' U r U2 x'", "R' U L' U2 R U' R' U2 R L"], pllType: 'ja' },
+        { id: 'pll-jb', name: 'PLL · Jb', alts: ["R U R' F' R U R' U' R' F R2 U' R' U'", "R U2 R' U' R U2 L' U R' U' L"], pllType: 'jb' },
+        { id: 'pll-na', name: 'PLL · Na', alts: ["R U R' U R U R' F' R U R' U' R' F R2 U' R' U2 R U' R'", "L U' R U2 L' U R' L U' R U2 L' U R'"], pllType: 'na' },
+        { id: 'pll-nb', name: 'PLL · Nb', alts: ["R' U R U' R' F' U' F R U R' F R2 U' R' U' R U R'", "R' U L' U2 R U' L R' U L' U2 R U' L"], pllType: 'nb' },
+        { id: 'pll-ra', name: 'PLL · Ra', alts: ["R U' R' U' R U R D R' U' R D' R' U2 R'", "L U2 L' U2 L F' L' U' L U L F L2"], pllType: 'ra' },
+        { id: 'pll-rb', name: 'PLL · Rb', alts: ["R' U2 R U2 R' F R U R' U' R' F' R2", "R' U R U R' U' R' D' R U R' D R U2 R"], pllType: 'rb' },
+        { id: 'pll-t', name: 'PLL · T', alts: ["R U R' U' R' F R2 U' R' U' R U R' F'", "R2 U R' U' R' F R2 U' R' U R U R' F'"], pllType: 't' },
+        { id: 'pll-ua', name: 'PLL · Ua', alts: ["M2 U M U2 M' U M2", "R U' R U R U R U' R' U' R2"], pllType: 'ua' },
+        { id: 'pll-ub', name: 'PLL · Ub', alts: ["M2 U' M U2 M' U' M2", "R2 U R U R' U' R' U' R' U R'"], pllType: 'ub' },
+        { id: 'pll-v', name: 'PLL · V', alts: ["R' U R' U' y R' F' R2 U' R' U R' F R F", "R' U R' d' R' F' R2 U' R' U R' F R F"], pllType: 'v' },
+        { id: 'pll-y', name: 'PLL · Y', alts: ["F R U' R' U' R U R' F' R U R' U' R' F R F'", "F2 R' F' R U2 R' U R' F R F' U2 F'"], pllType: 'y' },
+        { id: 'pll-z', name: 'PLL · Z', alts: ["M' U M2 U M2 U M' U2 M2", "M2 U M2 U M' U2 M2 U2 M'"], pllType: 'z' }
+      ],
+      '2x2': [
+        { id: 'ortega-adj-adj', name: 'Ortega · PBL Adj / Adj', caseType: 'pbl-adj', alts: ["R2 U' R2 U2 F2 U' R2", "R2 U R2' U' R2 F2 R2 U' R2"] },
+        { id: 'ortega-opp-opp', name: 'Ortega · PBL Opp / Opp', caseType: 'pbl-opp', alts: ["R2 F2 R2", "R2 U2 R2 U2 R2"] },
+        { id: 'ortega-adj-opp', name: 'Ortega · PBL Adj / Opp', caseType: 'pbl-adj', alts: ["R U' R F2 R' U R'", "R2 U' B2 U2 R2 U' R2"] },
+        { id: 'ortega-opp-adj', name: 'Ortega · PBL Opp / Adj', caseType: 'pbl-opp', alts: ["R2 U R2 U' R2 F2 R2 U' R2", "F2 R2 U' R2 U2 R2"] },
+        { id: 'ortega-diag', name: 'Ortega · PBL Diag Swap', caseType: 'pbl-opp', alts: ["R2 U' B2 U2 R2 U' R2", "F2 R2 U' R2 U2 R2"] },
+        { id: '2x2-sune', name: '2x2 · Sune', caseType: 'oll-sune', alts: ["R U R' U R U2 R'", "F R U R' U' F'"] },
+        { id: '2x2-antisune', name: '2x2 · Anti-Sune', caseType: 'oll-antisune', alts: ["R U2 R' U' R U' R'", "R' U' R U' R' U2 R"] },
+        { id: '2x2-pi', name: '2x2 · Pi', caseType: 'oll-pi', alts: ["F (R U R' U') (R U R' U') F'", "R U2 R2 U' R2 U' R2 U2 R"] },
+        { id: '2x2-h', name: '2x2 · H', caseType: 'oll-h', alts: ["F (R U R' U')3 F'", "R2 U2 R U2 R2"] },
+        { id: '2x2-t', name: '2x2 · T', caseType: 'oll-t', alts: ["F (R U R' U') F'", "R U R' U' R' F R F'"] },
+        { id: '2x2-u', name: '2x2 · U', caseType: 'oll-t2', alts: ["F (R U R' U')2 F'", "R2 U' R2 U' R2 U R2 U R2"] },
+        { id: '2x2-l', name: '2x2 · L', caseType: 'oll-sune', alts: ["F R' F' R U R U' R'", "R' F R F' R U R' U' R U R'"] }
+      ],
+      parity: [
+        { id: 'par-oll', name: '4x4–7x7 · OLL Parity', caseType: 'parity-oll', alts: ["Rw U2 x Rw U2 Rw U2 Rw' U2 Lw U2 Rw' U2 Rw U2 Rw' U2 Rw'", "r2 B2 U2 l U2 r' U2 r U2 F2 r F2 l' B2 r2"] },
+        { id: 'par-pll-adj', name: '4x4–7x7 · PLL Parity (Adj)', caseType: 'parity-pll', alts: ["2R2 U2 2R2 Uw2 2R2 Uw2", "Uw2 Rw2 U2 r2 U2 Rw2 Uw2"] },
+        { id: 'par-pll-opp', name: '4x4–7x7 · PLL Parity (Opp)', caseType: 'parity-pll', alts: ["2R2 U2 2R2 U2 2R2", "Rw2 F2 U2 r2 U2 F2 Rw2"] },
+        { id: 'par-l2e', name: '5x5–7x7 · Last 2 Edges Flip', caseType: 'parity-oll', alts: ["Rw U2 Rw' U2 Rw U2 Rw U2 Rw'", "Rw' U2 Rw U2 Rw' U2 Rw2 U2 Rw' U2 Rw U2 Rw'"] },
+        { id: 'par-single-edge', name: '4x4–7x7 · Single Edge Flip', caseType: 'parity-oll', alts: ["Rw U2 x Rw U2 Rw U2 Rw' U2 Lw U2 Rw' U2 Rw U2 Rw' U2 Rw'", "r U2 x r U2 r U2 r' U2 l U2 r' U2 r U2 r' U2 r'"] }
+      ]
+    };
+
+    const PHASE_COLORS = ['#10b981', '#3b82f6', '#f59e0b', '#a855f7', '#ec4899', '#06b6d4'];
+    const STORAGE_KEY = 'cube_split_timer_history_v1';
+    const PREFS_KEY = 'cube_split_timer_prefs_v1';
+    const ALG_PREFS_KEY = 'cube_split_timer_alg_prefs_v1';
+    const CLOUD_KEY = 'cube_split_timer_cloud_v1';
+    let currentMethodKey = 'yau6';
+    let selectedSubMethods = { cube2: 'ortega', cfop4: 'cfop', yau6: 'yau', cube5: 'yau', cube6: 'yau', cube7: 'yau' };
+    let base3x3Choices = { cross: 'cross_std', f2l: 'f2l_together', oll: 'oll_1look', pll: 'pll_1look' };
+    let preferredAlgs = {};
+    let expandedAlgId = null;
+    let appMode = 'normal';
+    let historyModeFilter = 'normal';
+    let activeAlgTab = 'oll';
+    let isAlgorithmsViewOpen = false;
+    let state = 'idle';
+    let inspectionEnabled = true;
+    let soundEnabled = true;
+    let vibrationEnabled = true;
+    let cancelPromptDeadline = 0;
+    let cancelPromptRaf = null;
+    let cancelSplitSnapshotMs = null;
+    let inspectionStart = 0;
+    let inspectionRaf = null;
+    let warned8 = false;
+    let warned12 = false;
+    let solveStart = 0;
+    let lastSplitTime = 0;
+    let solveRaf = null;
+    let currentPhaseIndex = 0;
+    let splits = [];
+    let currentScramble = '';
+    let solveHistory = [];
+    let audioCtx = null;
+    let pendingDeleteSolveId = null;
+    let deleteFromResultsView = false;
+    let longPressTimer = null;
+    let longPressTriggered = false;
+
+    const menuBtn = document.getElementById('menuBtn');
+    const menuDropdown = document.getElementById('menuDropdown');
+    const modeMenuBtns = document.querySelectorAll('.mode-menu-btn');
+    const algMenuBtns = document.querySelectorAll('.alg-menu-btn');
+    const appTitle = document.getElementById('appTitle');
+    const methodSelector = document.getElementById('methodSelector');
+    const methodBtns = document.querySelectorAll('.method-btn');
+    const subMethodBar = document.getElementById('subMethodBar');
+    const subMethodButtons = document.getElementById('subMethodButtons');
+    const customize3x3Btn = document.getElementById('customize3x3Btn');
+    const activeCubeLabel = document.getElementById('activeCubeLabel');
+    const refreshScrambleBtn = document.getElementById('refreshScrambleBtn');
+    const scrambleBox = document.getElementById('scrambleBox');
+    const scrambleText = document.getElementById('scrambleText');
+    const tapZone = document.getElementById('tapZone');
+    const phaseBadge = document.getElementById('phaseBadge');
+    const stepCounter = document.getElementById('stepCounter');
+    const mainTimer = document.getElementById('mainTimer');
+    const lastSplitInfo = document.getElementById('lastSplitInfo');
+    const subHint = document.getElementById('subHint');
+    const runningResetBtn = document.getElementById('runningResetBtn');
+    const cancelConfirmBox = document.getElementById('cancelConfirmBox');
+    const cancelCountdownText = document.getElementById('cancelCountdownText');
+    const confirmCancelSolveBtn = document.getElementById('confirmCancelSolveBtn');
+    const progressBarWrap = document.getElementById('progressBarWrap');
+    const progressMethodLabel = document.getElementById('progressMethodLabel');
+    const progressSegments = document.getElementById('progressSegments');
+    const resultsView = document.getElementById('resultsView');
+    const resultMethodLabel = document.getElementById('resultMethodLabel');
+    const resultTotalTime = document.getElementById('resultTotalTime');
+    const nextSolveBtn = document.getElementById('nextSolveBtn');
+    const stackedChart = document.getElementById('stackedChart');
+    const chartLegend = document.getElementById('chartLegend');
+    const splitsTableBody = document.getElementById('splitsTableBody');
+    const deleteResultSolveBtn = document.getElementById('deleteResultSolveBtn');
+    const historyBtn = document.getElementById('historyBtn');
+    const historyCountBadge = document.getElementById('historyCountBadge');
+    const historySolvesCount = document.getElementById('historySolvesCount');
+    const historyView = document.getElementById('historyView');
+    const historyMethodSubtitle = document.getElementById('historyMethodSubtitle');
+    const clearHistoryBtn = document.getElementById('clearHistoryBtn');
+    const statPB = document.getElementById('statPB');
+    const statAo5 = document.getElementById('statAo5');
+    const statAo12 = document.getElementById('statAo12');
+    const statAo50 = document.getElementById('statAo50');
+    const statAo100 = document.getElementById('statAo100');
+    const statAo1000 = document.getElementById('statAo1000');
+    const timerEdgeStats = document.getElementById('timerEdgeStats');
+    const edgeDeviation = document.getElementById('edgeDeviation');
+    const edgeMean = document.getElementById('edgeMean');
+    const edgeBest = document.getElementById('edgeBest');
+    const edgeCount = document.getElementById('edgeCount');
+    const edgeAo5 = document.getElementById('edgeAo5');
+    const edgeAo12 = document.getElementById('edgeAo12');
+    const edgeAo50 = document.getElementById('edgeAo50');
+    const edgeAo100 = document.getElementById('edgeAo100');
+    const phaseAvgCard = document.getElementById('phaseAvgCard');
+    const phaseAveragesList = document.getElementById('phaseAveragesList');
+    const historyTableBody = document.getElementById('historyTableBody');
+    const emptyHistoryMsg = document.getElementById('emptyHistoryMsg');
+    const algorithmsView = document.getElementById('algorithmsView');
+    const closeAlgBtn = document.getElementById('closeAlgBtn');
+    const algTabBtns = document.querySelectorAll('.alg-tab-btn');
+    const algorithmsList = document.getElementById('algorithmsList');
+    const timerNavBtn = document.getElementById('timerNavBtn');
+    const moreNavBtn = document.getElementById('moreNavBtn');
+    const navSliderThumb = document.getElementById('navSliderThumb');
+    const settingsBtn = document.getElementById('settingsBtn');
+    const settingsModal = document.getElementById('settingsModal');
+    const closeSettingsBtn = document.getElementById('closeSettingsBtn');
+    const saveSettingsBtn = document.getElementById('saveSettingsBtn');
+    const settingInspection = document.getElementById('settingInspection');
+    const settingSound = document.getElementById('settingSound');
+    const settingVibration = document.getElementById('settingVibration');
+    const openImportBtn = document.getElementById('openImportBtn');
+    const exportJsonBtn = document.getElementById('exportJsonBtn');
+    const importModal = document.getElementById('importModal');
+    const closeImportBtn = document.getElementById('closeImportBtn');
+    const importCubeSelect = document.getElementById('importCubeSelect');
+    const importFileInput = document.getElementById('importFileInput');
+    const importTextarea = document.getElementById('importTextarea');
+    const importPreviewText = document.getElementById('importPreviewText');
+    const confirmImportBtn = document.getElementById('confirmImportBtn');
+    const syncStatusBadge = document.getElementById('syncStatusBadge');
+    const cloudUrlInput = document.getElementById('cloudUrlInput');
+    const cloudKeyInput = document.getElementById('cloudKeyInput');
+    const authEmailInput = document.getElementById('authEmailInput');
+    const authPassInput = document.getElementById('authPassInput');
+    const authSignInBtn = document.getElementById('authSignInBtn');
+    const syncNowBtn = document.getElementById('syncNowBtn');
+    const syncFeedbackText = document.getElementById('syncFeedbackText');
+    const customStepsModal = document.getElementById('customStepsModal');
+    const closeCustomStepsBtn = document.getElementById('closeCustomStepsBtn');
+    const customStepsList = document.getElementById('customStepsList');
+    const resetCustomStepsBtn = document.getElementById('resetCustomStepsBtn');
+    const saveCustomStepsBtn = document.getElementById('saveCustomStepsBtn');
+    const confirmModal = document.getElementById('confirmModal');
+    const cancelClearBtn = document.getElementById('cancelClearBtn');
+    const confirmClearBtn = document.getElementById('confirmClearBtn');
+    const deleteSingleModal = document.getElementById('deleteSingleModal');
+    const deleteSingleDesc = document.getElementById('deleteSingleDesc');
+    const cancelDeleteSingleBtn = document.getElementById('cancelDeleteSingleBtn');
+    const confirmDeleteSingleBtn = document.getElementById('confirmDeleteSingleBtn');
+
+    function loadPrefs() {
+      try {
+        const raw = localStorage.getItem(PREFS_KEY);
+        if (raw) {
+          const p = JSON.parse(raw);
+          if (p.appMode === 'split' || p.appMode === 'normal') {
+            appMode = p.appMode;
+          } else {
+            appMode = 'normal';
+          }
+          if (p.currentMethodKey && METHODS[p.currentMethodKey]) currentMethodKey = p.currentMethodKey;
+          if (typeof p.inspectionEnabled === 'boolean') inspectionEnabled = p.inspectionEnabled;
+          if (typeof p.soundEnabled === 'boolean') soundEnabled = p.soundEnabled;
+          if (typeof p.vibrationEnabled === 'boolean') vibrationEnabled = p.vibrationEnabled;
+          if (p.selectedSubMethods && typeof p.selectedSubMethods === 'object') {
+            selectedSubMethods = { ...selectedSubMethods, ...p.selectedSubMethods };
+          }
+          if (p.base3x3Choices && typeof p.base3x3Choices === 'object') {
+            base3x3Choices = { ...base3x3Choices, ...p.base3x3Choices };
+          }
+        }
+        const algRaw = localStorage.getItem(ALG_PREFS_KEY);
+        if (algRaw) {
+          const parsedAlg = JSON.parse(algRaw);
+          if (parsedAlg && typeof parsedAlg === 'object') preferredAlgs = parsedAlg;
+        }
+      } catch (e) {}
+    }
+
+    function savePrefs() {
+      try {
+        localStorage.setItem(PREFS_KEY, JSON.stringify({
+          appMode, currentMethodKey, inspectionEnabled, soundEnabled, vibrationEnabled, selectedSubMethods, base3x3Choices
+        }));
+        localStorage.setItem(ALG_PREFS_KEY, JSON.stringify(preferredAlgs));
+      } catch (e) {}
+    }
+
+    function loadHistory() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        solveHistory = raw ? JSON.parse(raw) : [];
+        if (!Array.isArray(solveHistory)) solveHistory = [];
+      } catch (e) {
+        solveHistory = [];
+      }
+    }
+
+    function saveHistory() {
+      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(solveHistory)); } catch (e) {}
+    }
+
+    let cloudConfig = { url: '', anonKey: '', accessToken: '', userEmail: '' };
+
+    function loadCloudConfig() {
+      try {
+        const raw = localStorage.getItem(CLOUD_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (parsed && typeof parsed === 'object') cloudConfig = { ...cloudConfig, ...parsed };
+        }
+      } catch (e) {}
+      cloudUrlInput.value = cloudConfig.url || '';
+      cloudKeyInput.value = cloudConfig.anonKey || '';
+      authEmailInput.value = cloudConfig.userEmail || '';
+      updateSyncStatusUI();
+    }
+
+    function saveCloudConfig() {
+      try { localStorage.setItem(CLOUD_KEY, JSON.stringify(cloudConfig)); } catch (e) {}
+      updateSyncStatusUI();
+    }
+
+    function updateSyncStatusUI() {
+      if (cloudConfig.accessToken && cloudConfig.url) {
+        syncStatusBadge.textContent = 'Signed in';
+        syncStatusBadge.className = 'text-[11px] font-mono-timer text-emerald-400';
+      } else if (cloudConfig.url) {
+        syncStatusBadge.textContent = 'Ready';
+        syncStatusBadge.className = 'text-[11px] font-mono-timer text-amber-300';
+      } else {
+        syncStatusBadge.textContent = 'Offline';
+        syncStatusBadge.className = 'text-[11px] font-mono-timer text-zinc-400';
+      }
+    }
+
+    function parseTimeTokenToMs(token) {
+      const clean = String(token || '').trim().replace(/[^\d:.]/g, '');
+      if (!clean) return null;
+      if (clean.includes(':')) {
+        const parts = clean.split(':');
+        if (parts.length !== 2) return null;
+        const mins = Number(parts[0]);
+        const secs = Number(parts[1]);
+        if (!Number.isFinite(mins) || !Number.isFinite(secs) || secs >= 60) return null;
+        const ms = Math.round((mins * 60 + secs) * 1000);
+        return ms > 0 ? ms : null;
+      }
+      const secs = Number(clean);
+      if (!Number.isFinite(secs) || secs <= 0) return null;
+      return Math.round(secs * 1000);
+    }
+
+    function parseImportedSolves(rawText, fallbackMethod) {
+      const trimmed = String(rawText || '').trim();
+      if (!trimmed) return [];
+
+      if (trimmed.startsWith('{') || trimmed.startsWith('[')) {
+        try {
+          const parsed = JSON.parse(trimmed);
+          const list = Array.isArray(parsed) ? parsed : (Array.isArray(parsed.solves) ? parsed.solves : []);
+          return list
+            .map((item, idx) => {
+              const totalMs = Number(item.totalMs ?? item.timeMs);
+              if (!Number.isFinite(totalMs) || totalMs <= 0) return null;
+              return {
+                id: Number(item.id) || (Date.now() + idx),
+                mode: item.mode === 'split' ? 'split' : 'normal',
+                method: METHODS[item.method] ? item.method : fallbackMethod,
+                subMethod: item.subMethod || METHODS[fallbackMethod].defaultSub,
+                phaseNames: Array.isArray(item.phaseNames) ? item.phaseNames : [],
+                targetPct: Array.isArray(item.targetPct) ? item.targetPct : [],
+                totalMs: Math.round(totalMs),
+                splits: Array.isArray(item.splits) ? item.splits : [],
+                scramble: String(item.scramble || ''),
+                date: item.date || new Date().toISOString()
+              };
+            })
+            .filter(Boolean);
+        } catch (e) {
+          return [];
+        }
+      }
+
+      const lines = trimmed.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+      const result = [];
+      lines.forEach((line, idx) => {
+        const cols = line.split(/[;\t,]/).map(c => c.trim());
+        const timeCandidate = cols.find(c => parseTimeTokenToMs(c) !== null) ?? cols[0];
+        const totalMs = parseTimeTokenToMs(timeCandidate);
+        if (!totalMs) return;
+        const scramble = cols.find(c => c !== timeCandidate && /[URFDLB]['2w]?/i.test(c)) || '';
+        result.push({
+          id: Date.now() + idx + Math.floor(Math.random() * 1000),
+          mode: 'normal',
+          method: fallbackMethod,
+          subMethod: METHODS[fallbackMethod].defaultSub,
+          phaseNames: [],
+          targetPct: [],
+          totalMs,
+          splits: [],
+          scramble,
+          date: new Date().toISOString()
+        });
+      });
+      return result;
+    }
+
+    function updateImportPreview() {
+      const parsed = parseImportedSolves(importTextarea.value, importCubeSelect.value);
+      importPreviewText.textContent = `${parsed.length} valid ${parsed.length === 1 ? 'solve' : 'solves'} detected`;
+    }
+
+    async function handleAuthSignIn() {
+      const url = cloudUrlInput.value.trim().replace(/\/+$/, '');
+      const anonKey = cloudKeyInput.value.trim();
+      const email = authEmailInput.value.trim();
+      const password = authPassInput.value;
+      cloudConfig.url = url;
+      cloudConfig.anonKey = anonKey;
+      cloudConfig.userEmail = email;
+      saveCloudConfig();
+
+      if (!url || !anonKey || !email || !password) {
+        syncFeedbackText.textContent = 'Enter Supabase URL, anon key, email and password.';
+        return;
+      }
+
+      syncFeedbackText.textContent = 'Signing in...';
+      try {
+        let res = await fetch(`${url}/auth/v1/token?grant_type=password`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', apikey: anonKey },
+          body: JSON.stringify({ email, password })
+        });
+        let data = await res.json();
+        if (!res.ok) {
+          res = await fetch(`${url}/auth/v1/signup`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', apikey: anonKey },
+            body: JSON.stringify({ email, password })
+          });
+          data = await res.json();
+        }
+        if (data && data.access_token) {
+          cloudConfig.accessToken = data.access_token;
+          saveCloudConfig();
+          syncFeedbackText.textContent = 'Signed in. Ready to sync.';
+        } else {
+          syncFeedbackText.textContent = data?.msg || data?.error_description || 'Check email confirmation or credentials.';
+        }
+      } catch (e) {
+        syncFeedbackText.textContent = 'Network error while signing in.';
+      }
+    }
+
+    async function handleSyncNow() {
+      const url = (cloudConfig.url || cloudUrlInput.value).trim().replace(/\/+$/, '');
+      const anonKey = (cloudConfig.anonKey || cloudKeyInput.value).trim();
+      if (!url || !anonKey || !cloudConfig.accessToken) {
+        syncFeedbackText.textContent = 'Sign in with Supabase first (offline backup stays in localStorage).';
+        return;
+      }
+
+      syncFeedbackText.textContent = 'Syncing...';
+      try {
+        const headers = {
+          'Content-Type': 'application/json',
+          apikey: anonKey,
+          Authorization: `Bearer ${cloudConfig.accessToken}`,
+          Prefer: 'resolution=merge-duplicates'
+        };
+        const payload = solveHistory.slice(0, 500).map(s => ({
+          id: s.id,
+          payload: s,
+          updated_at: s.date || new Date().toISOString()
+        }));
+        if (payload.length) {
+          await fetch(`${url}/rest/v1/timer_solves`, {
+            method: 'POST',
+            headers,
+            body: JSON.stringify(payload)
+          });
+        }
+        const pullRes = await fetch(`${url}/rest/v1/timer_solves?select=payload&order=updated_at.desc&limit=1000`, {
+          headers: { apikey: anonKey, Authorization: `Bearer ${cloudConfig.accessToken}` }
+        });
+        if (pullRes.ok) {
+          const rows = await pullRes.json();
+          const mapById = new Map();
+          solveHistory.forEach(s => mapById.set(String(s.id), s));
+          rows.forEach(r => {
+            if (r && r.payload && r.payload.id) mapById.set(String(r.payload.id), r.payload);
+          });
+          solveHistory = Array.from(mapById.values()).sort((a, b) => new Date(b.date) - new Date(a.date));
+          saveHistory();
+          updateHistoryBadge();
+          if (!historyView.classList.contains('hidden')) renderHistory();
+          syncFeedbackText.textContent = `Synced (${solveHistory.length} solves).`;
+        } else {
+          syncFeedbackText.textContent = 'Create table timer_solves (id, payload, updated_at) in Supabase.';
+        }
+      } catch (e) {
+        syncFeedbackText.textContent = 'Sync failed. Local history is safe.';
+      }
+    }
+
+    function formatTime(ms) {
+      const safe = Math.max(0, Number(ms) || 0);
+      const totalSec = safe / 1000;
+      if (totalSec >= 60) {
+        const mins = Math.floor(totalSec / 60);
+        const rem = totalSec - mins * 60;
+        return `${mins}:${rem < 10 ? '0' : ''}${rem.toFixed(2)}`;
+      }
+      return totalSec.toFixed(2);
+    }
+
+    function vibrate(pattern) {
+      if (!vibrationEnabled || typeof navigator === 'undefined' || !navigator.vibrate) return;
+      try { navigator.vibrate(pattern); } catch (e) {}
+    }
+
+    function playBeep(freq = 880, duration = 0.12) {
+      if (!soundEnabled) return;
+      try {
+        const AudioContextRef = window.AudioContext || window.webkitAudioContext;
+        if (!AudioContextRef) return;
+        if (!audioCtx) audioCtx = new AudioContextRef();
+        if (audioCtx.state === 'suspended') audioCtx.resume();
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = 'sine';
+        osc.frequency.value = freq;
+        gain.gain.value = 0.06;
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start();
+        osc.stop(audioCtx.currentTime + duration);
+      } catch (e) {}
+    }
+
+    function triggerFlash(color) {
+      tapZone.classList.remove('flash-green', 'flash-amber');
+      void tapZone.offsetWidth;
+      tapZone.classList.add(color === 'amber' ? 'flash-amber' : 'flash-green');
+    }
+
+    function setInspectionVisual(active) {
+      mainTimer.classList.toggle('text-amber-400', Boolean(active));
+      mainTimer.classList.toggle('text-zinc-100', !active);
+    }
+
+    function getActivePhaseConfig(methodKey) {
+      const subKey = selectedSubMethods[methodKey] || METHODS[methodKey].defaultSub;
+      if (methodKey === 'cfop4' && subKey === 'custom') {
+        const phases = [];
+        const buckets = [];
+        const targetPct = [];
+        BASE_3X3_STAGES.forEach(stage => {
+          const chosen = stage.options.find(o => o.key === base3x3Choices[stage.id]) || stage.options[0];
+          chosen.steps.forEach(st => {
+            phases.push(st.name);
+            buckets.push(st.bucket);
+            targetPct.push(st.pct);
+          });
+        });
+        return { label: 'Base method', phases, buckets, targetPct };
+      }
+      const subMap = SUB_METHODS[methodKey] || {};
+      return subMap[subKey] || Object.values(subMap)[0] || { label: 'Standard', phases: ['Solve'], targetPct: [100] };
+    }
+
+    function getMethodDisplayName(methodKey) {
+      const m = METHODS[methodKey];
+      const cfg = getActivePhaseConfig(methodKey);
+      return `${m.shortName} · ${cfg.label} (${cfg.phases.length} phases)`;
+    }
+
+    function updateHistoryBadge() {
+      const count = solveHistory.filter(s => s.method === currentMethodKey && (s.mode || 'split') === appMode).length;
+      if (historyCountBadge) historyCountBadge.textContent = String(count);
+      updateTimerEdgeStats();
+    }
+
+    function calcStdDevSec(list) {
+      if (list.length < 2) return '—';
+      const vals = list.map(r => r.totalMs / 1000);
+      const mean = vals.reduce((a, b) => a + b, 0) / vals.length;
+      const variance = vals.reduce((sum, v) => sum + Math.pow(v - mean, 2), 0) / vals.length;
+      return Math.sqrt(variance).toFixed(2);
+    }
+
+    function updateTimerEdgeStats() {
+      if (!timerEdgeStats) return;
+      const hideDuringSolve = state === 'running' || state === 'inspecting';
+      timerEdgeStats.classList.toggle('hidden', hideDuringSolve);
+      if (hideDuringSolve) return;
+
+      const filtered = solveHistory.filter(s => s.method === currentMethodKey && (s.mode || 'split') === appMode);
+      edgeCount.textContent = filtered.length.toLocaleString();
+
+      if (!filtered.length) {
+        edgeDeviation.textContent = '—';
+        edgeMean.textContent = '—';
+        edgeBest.textContent = '—';
+        edgeAo5.textContent = '—';
+        edgeAo12.textContent = '—';
+        edgeAo50.textContent = '—';
+        edgeAo100.textContent = '—';
+        return;
+      }
+
+      const meanMs = filtered.reduce((sum, r) => sum + r.totalMs, 0) / filtered.length;
+      const bestMs = Math.min(...filtered.map(r => r.totalMs));
+      edgeDeviation.textContent = calcStdDevSec(filtered);
+      edgeMean.textContent = formatTime(meanMs);
+      edgeBest.textContent = formatTime(bestMs);
+      edgeAo5.textContent = calcTrimmedAverage(filtered, 5);
+      edgeAo12.textContent = calcTrimmedAverage(filtered, 12);
+      edgeAo50.textContent = calcTrimmedAverage(filtered, 50);
+      edgeAo100.textContent = calcTrimmedAverage(filtered, 100);
+    }
+
+    function updateMethodButtons() {
+      methodBtns.forEach(btn => {
+        const active = btn.dataset.method === currentMethodKey;
+        btn.className = active
+          ? 'method-btn px-2 py-2 rounded-xl text-xs font-semibold transition border text-center bg-emerald-500/15 border-emerald-500/50 text-emerald-300'
+          : 'method-btn px-2 py-2 rounded-xl text-xs font-semibold transition border text-center bg-zinc-900 border-zinc-800 text-zinc-400 hover:text-zinc-200';
+      });
+
+      const subMap = SUB_METHODS[currentMethodKey] || {};
+      const activeSub = selectedSubMethods[currentMethodKey] || METHODS[currentMethodKey].defaultSub;
+      subMethodButtons.innerHTML = '';
+      Object.entries(subMap).forEach(([key, cfg]) => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        const isActive = key === activeSub;
+        btn.className = isActive
+          ? 'px-2.5 py-1 rounded-lg text-[11px] font-bold bg-zinc-800 text-emerald-300 border border-emerald-500/40 transition'
+          : 'px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-zinc-900 text-zinc-400 border border-zinc-800 hover:text-zinc-200 transition';
+        btn.textContent = cfg.label;
+        btn.addEventListener('click', e => {
+          e.stopPropagation();
+          selectedSubMethods[currentMethodKey] = key;
+          savePrefs();
+          if (state === 'idle') resetToIdle();
+          else updateModeUI();
+        });
+        subMethodButtons.appendChild(btn);
+      });
+
+      customize3x3Btn.classList.toggle('hidden', !(appMode === 'split' && currentMethodKey === 'cfop4' && activeSub === 'custom'));
+      activeCubeLabel.textContent = appMode === 'normal'
+        ? `${METHODS[currentMethodKey].shortName} · Normal Timer`
+        : getMethodDisplayName(currentMethodKey);
+      progressMethodLabel.textContent = METHODS[currentMethodKey].shortName;
+    }
+
+    function updateModeUI() {
+      const isNormal = appMode === 'normal';
+      appTitle.textContent = isNormal ? 'Normal Timer' : 'Split Timer';
+      modeMenuBtns.forEach(btn => {
+        const active = btn.dataset.mode === appMode;
+        btn.className = active
+          ? 'mode-menu-btn w-full text-left px-3 py-2 rounded-xl text-xs sm:text-sm font-semibold transition flex items-center justify-between bg-emerald-500/15 text-emerald-300'
+          : 'mode-menu-btn w-full text-left px-3 py-2 rounded-xl text-xs sm:text-sm font-semibold transition flex items-center justify-between text-zinc-300 hover:bg-zinc-800';
+      });
+      if (!isAlgorithmsViewOpen && historyView.classList.contains('hidden')) {
+        subMethodBar.classList.toggle('hidden', isNormal);
+      }
+      updateMethodButtons();
+      updateHistoryBadge();
+    }
+
+    function generateScramble(methodKey) {
+      const cfg = METHODS[methodKey] || METHODS.cfop4;
+      const faces = ['U', 'D', 'R', 'L', 'F', 'B'];
+      const wideFaces = ['Rw', 'Lw', 'Uw', 'Dw', 'Fw', 'Bw'];
+      const mods = ['', "'", '2'];
+      const moves = [];
+      let prevFace = '';
+      for (let i = 0; i < cfg.scrambleLen; i++) {
+        const useWide = cfg.wideMoves && i % 3 === 1;
+        const pool = useWide ? wideFaces : faces;
+        let moveFace = pool[Math.floor(Math.random() * pool.length)];
+        while (moveFace[0] === prevFace) {
+          moveFace = pool[Math.floor(Math.random() * pool.length)];
+        }
+        prevFace = moveFace[0];
+        moves.push(moveFace + mods[Math.floor(Math.random() * mods.length)]);
+      }
+      return moves.join(' ');
+    }
+
+    function refreshScramble() {
+      currentScramble = generateScramble(currentMethodKey);
+      scrambleText.textContent = currentScramble;
+    }
+
+    function clearCancelPrompt() {
+      cancelAnimationFrame(cancelPromptRaf);
+      cancelPromptRaf = null;
+      cancelSplitSnapshotMs = null;
+      cancelConfirmBox.classList.add('hidden');
+    }
+
+    function openCancelPrompt() {
+      cancelSplitSnapshotMs = state === 'running' ? performance.now() - solveStart : null;
+      cancelPromptDeadline = performance.now() + 3000;
+      cancelConfirmBox.classList.remove('hidden');
+      const tick = now => {
+        const rem = Math.max(0, (cancelPromptDeadline - now) / 1000);
+        cancelCountdownText.textContent = `${rem.toFixed(1)}s → dismiss`;
+        if (rem <= 0) {
+          clearCancelPrompt();
+          return;
+        }
+        cancelPromptRaf = requestAnimationFrame(tick);
+      };
+      cancelPromptRaf = requestAnimationFrame(tick);
+    }
+
+    function updateHeaderNavThumb(activeTab) {
+      if (!navSliderThumb) return;
+      const idx = activeTab === 'timer' ? 0 : (activeTab === 'algs' ? 2 : 1);
+      navSliderThumb.style.transform = `translateX(${idx * 100}%)`;
+      historyBtn.classList.toggle('text-emerald-300', idx === 1);
+      historyBtn.classList.toggle('text-zinc-300', idx !== 1);
+      timerNavBtn.classList.toggle('text-emerald-300', idx === 0);
+      timerNavBtn.classList.toggle('text-zinc-300', idx !== 0);
+      moreNavBtn.classList.toggle('text-emerald-300', idx === 2);
+      moreNavBtn.classList.toggle('text-zinc-300', idx !== 2);
+    }
+
+    function resetToIdle() {
+      cancelAnimationFrame(inspectionRaf);
+      cancelAnimationFrame(solveRaf);
+      clearCancelPrompt();
+      isAlgorithmsViewOpen = false;
+      expandedAlgId = null;
+      state = 'idle';
+      splits = [];
+      currentPhaseIndex = 0;
+      setInspectionVisual(false);
+      runningResetBtn.classList.add('hidden');
+      progressBarWrap.classList.add('hidden');
+      algorithmsView.classList.add('hidden');
+      historyView.classList.add('hidden');
+      resultsView.classList.add('hidden');
+      resultsView.classList.remove('flex');
+      methodSelector.classList.remove('hidden');
+      tapZone.classList.remove('hidden');
+      scrambleBox.classList.remove('hidden');
+      phaseBadge.textContent = 'Ready';
+      stepCounter.textContent = '';
+      mainTimer.textContent = '00.00';
+      lastSplitInfo.textContent = '';
+      subHint.textContent = inspectionEnabled
+        ? 'Tap or press Space to start inspection'
+        : 'Tap or press Space to start';
+      refreshScramble();
+      updateModeUI();
+      updateHeaderNavThumb('timer');
+      updateTimerEdgeStats();
+    }
+
+    function recordSplitAt(nowMs) {
+      const activeCfg = getActivePhaseConfig(currentMethodKey);
+      const elapsed = nowMs - solveStart;
+      const splitDuration = Math.max(0, nowMs - lastSplitTime);
+      lastSplitTime = nowMs;
+      splits.push(splitDuration);
+
+      const segs = progressSegments.children;
+      if (segs[currentPhaseIndex]) {
+        segs[currentPhaseIndex].style.backgroundColor = PHASE_COLORS[currentPhaseIndex % PHASE_COLORS.length];
+      }
+
+      vibrate(25);
+      triggerFlash('green');
+
+      if (currentPhaseIndex + 1 >= activeCfg.phases.length) {
+        finishSolve(elapsed);
+        return;
+      }
+
+      currentPhaseIndex += 1;
+      stepCounter.textContent = `Phase ${currentPhaseIndex + 1} / ${activeCfg.phases.length}`;
+      phaseBadge.textContent = activeCfg.phases[currentPhaseIndex];
+      lastSplitInfo.textContent = `Last: ${formatTime(splitDuration)}`;
+    }
+
+    function recordSplit() {
+      recordSplitAt(performance.now());
+    }
+
+    function startInspection() {
+      state = 'inspecting';
+      inspectionStart = performance.now();
+      warned8 = false;
+      warned12 = false;
+      setInspectionVisual(true);
+      phaseBadge.textContent = 'Inspection';
+      stepCounter.textContent = '15s';
+      subHint.textContent = 'Tap or press Space to start solve';
+      scrambleBox.classList.add('hidden');
+      runningResetBtn.classList.remove('hidden');
+      updateTimerEdgeStats();
+      triggerFlash('amber');
+
+      const tick = now => {
+        if (state !== 'inspecting') return;
+        const elapsed = (now - inspectionStart) / 1000;
+        const remaining = Math.max(0, 15 - elapsed);
+        mainTimer.textContent = Math.ceil(remaining).toString();
+        if (elapsed >= 8 && !warned8) { warned8 = true; playBeep(740, 0.1); vibrate(30); }
+        if (elapsed >= 12 && !warned12) { warned12 = true; playBeep(980, 0.16); vibrate([40, 40, 40]); }
+        if (remaining <= 0) { startSolve(); return; }
+        inspectionRaf = requestAnimationFrame(tick);
+      };
+      inspectionRaf = requestAnimationFrame(tick);
+    }
+
+    function buildProgressSegments() {
+      const activeCfg = getActivePhaseConfig(currentMethodKey);
+      progressSegments.innerHTML = '';
+      activeCfg.phases.forEach(() => {
+        const seg = document.createElement('div');
+        seg.className = 'flex-1 rounded-full transition-colors duration-200';
+        seg.style.backgroundColor = '#27272a';
+        progressSegments.appendChild(seg);
+      });
+    }
+
+    function startSolve() {
+      cancelAnimationFrame(inspectionRaf);
+      state = 'running';
+      setInspectionVisual(false);
+      solveStart = performance.now();
+      lastSplitTime = solveStart;
+      splits = [];
+      currentPhaseIndex = 0;
+      scrambleBox.classList.add('hidden');
+      runningResetBtn.classList.remove('hidden');
+      updateTimerEdgeStats();
+      triggerFlash('green');
+
+      if (appMode === 'normal') {
+        progressBarWrap.classList.add('hidden');
+        stepCounter.textContent = '';
+        phaseBadge.textContent = 'Solving';
+        subHint.textContent = 'Tap or press Space to stop';
+      } else {
+        const activeCfg = getActivePhaseConfig(currentMethodKey);
+        progressBarWrap.classList.remove('hidden');
+        buildProgressSegments();
+        stepCounter.textContent = `Phase 1 / ${activeCfg.phases.length}`;
+        phaseBadge.textContent = activeCfg.phases[0];
+        subHint.textContent = 'Tap or press Space for each split';
+      }
+
+      const tick = now => {
+        if (state !== 'running') return;
+        mainTimer.textContent = formatTime(now - solveStart);
+        solveRaf = requestAnimationFrame(tick);
+      };
+      solveRaf = requestAnimationFrame(tick);
+    }
+
+    function finishSolve(totalMs) {
+      cancelAnimationFrame(solveRaf);
+      state = 'finished';
+      runningResetBtn.classList.add('hidden');
+      progressBarWrap.classList.add('hidden');
+      setInspectionVisual(false);
+
+      const activeCfg = getActivePhaseConfig(currentMethodKey);
+      const record = {
+        id: Date.now(),
+        mode: appMode,
+        method: currentMethodKey,
+        subMethod: selectedSubMethods[currentMethodKey] || METHODS[currentMethodKey].defaultSub,
+        phaseNames: [...activeCfg.phases],
+        phaseBuckets: Array.isArray(activeCfg.buckets) ? [...activeCfg.buckets] : null,
+        targetPct: [...activeCfg.targetPct],
+        totalMs,
+        splits: appMode === 'split' ? [...splits] : [],
+        scramble: currentScramble,
+        date: new Date().toISOString()
+      };
+      solveHistory.unshift(record);
+      saveHistory();
+      updateHistoryBadge();
+      updateTimerEdgeStats();
+      if (appMode === 'normal') {
+        phaseBadge.textContent = 'Finished';
+        mainTimer.textContent = formatTime(totalMs);
+        lastSplitInfo.textContent = '';
+        subHint.textContent = '';
+        scrambleBox.classList.remove('hidden');
+        return;
+      }
+
+      tapZone.classList.add('hidden');
+      subMethodBar.classList.add('hidden');
+      resultsView.classList.remove('hidden');
+      resultsView.classList.add('flex');
+      renderResults(record);
+    }
+
+    function renderResults(record) {
+      const activeCfg = getActivePhaseConfig(record.method);
+      const phases = Array.isArray(record.phaseNames) && record.phaseNames.length === record.splits.length ? record.phaseNames : activeCfg.phases;
+      const targets = Array.isArray(record.targetPct) && record.targetPct.length === record.splits.length ? record.targetPct : activeCfg.targetPct;
+
+      // Personal Ao50 phase averages (fallback to available split solves, then targetPct estimate)
+      const splitSolves = solveHistory.filter(s => s.method === record.method && (s.mode || 'split') === 'split' && Array.isArray(s.splits) && s.splits.length === record.splits.length);
+      const refSample = splitSolves.slice(0, Math.min(50, splitSolves.length));
+      const hasReliableSample = refSample.length >= 5;
+      const refAvgTotalMs = refSample.length
+        ? refSample.reduce((sum, s) => sum + s.totalMs, 0) / refSample.length
+        : record.totalMs;
+      const refLabel = splitSolves.length >= 50 ? 'Ao50 avg' : `Avg (${Math.max(1, refSample.length)} solves)`;
+
+      deleteResultSolveBtn.dataset.solveId = record.id ? String(record.id) : '';
+      deleteResultSolveBtn.classList.toggle('hidden', !record.id);
+
+      resultMethodLabel.textContent = `${METHODS[record.method].shortName} (${phases.length} phases) · ${refLabel} ${formatTime(refAvgTotalMs)}`;
+      resultTotalTime.textContent = formatTime(record.totalMs);
+      stackedChart.innerHTML = '';
+      chartLegend.innerHTML = '';
+      splitsTableBody.innerHTML = '';
+
+      let cumulative = 0;
+      record.splits.forEach((ms, idx) => {
+        const pct = record.totalMs > 0 ? (ms / record.totalMs) * 100 : 0;
+        const color = PHASE_COLORS[idx % PHASE_COLORS.length];
+        const phaseLabel = phases[idx] || `Phase ${idx + 1}`;
+
+        const bar = document.createElement('div');
+        bar.style.width = `${Math.max(pct, 2)}%`;
+        bar.style.backgroundColor = color;
+        stackedChart.appendChild(bar);
+
+        const legendItem = document.createElement('div');
+        legendItem.className = 'flex items-center gap-1.5';
+        legendItem.innerHTML = `<span class="w-2.5 h-2.5 rounded-sm inline-block" style="background:${color}"></span><span>${phaseLabel}</span>`;
+        chartLegend.appendChild(legendItem);
+
+        cumulative += ms;
+        const phaseSamples = refSample.map(s => s.splits[idx]).filter(v => typeof v === 'number');
+        const targetPct = targets[idx] || 0;
+        const targetMs = phaseSamples.length
+          ? phaseSamples.reduce((a, b) => a + b, 0) / phaseSamples.length
+          : (refAvgTotalMs * targetPct) / 100;
+        const ratio = targetMs > 0 ? ms / targetMs : 1;
+
+        // Keep most cells neutral; only flag clearly slow phases in red and clearly fast ones in green
+        let timeColorClass = 'text-zinc-100';
+        let alertBadge = '';
+        if (hasReliableSample && ratio >= 1.12) {
+          timeColorClass = 'text-rose-400';
+          alertBadge = `<span class="ml-1.5 text-[10px] font-bold uppercase px-1.5 py-0.5 rounded bg-rose-500/15 text-rose-300 border border-rose-500/30">Slow</span>`;
+        } else if (hasReliableSample && ratio <= 0.88) {
+          timeColorClass = 'text-emerald-400';
+        }
+
+        const diffSec = (ms - targetMs) / 1000;
+        const diffSecSign = diffSec >= 0 ? '+' : '';
+        const diffPct = pct - targetPct;
+        const diffPctSign = diffPct >= 0 ? '+' : '';
+
+        const tr = document.createElement('tr');
+        tr.className = hasReliableSample && ratio >= 1.12 ? 'bg-rose-500/5' : '';
+        tr.innerHTML = `
+          <td class="py-3 px-3 sm:px-4 font-medium text-zinc-200 align-top">
+            <div class="flex items-center gap-2 flex-wrap">
+              <span class="w-2.5 h-2.5 rounded-full shrink-0" style="background:${color}"></span>
+              <span>${phaseLabel}</span>
+              ${alertBadge}
+            </div>
+          </td>
+          <td class="py-3 px-2 sm:px-4 text-right font-mono-timer align-top leading-snug">
+            <div class="${timeColorClass} font-semibold">${formatTime(ms)}</div>
+            <div class="text-[11px] text-zinc-500">avg ${formatTime(targetMs)}</div>
+            <div class="text-[11px] ${hasReliableSample && ratio >= 1.12 ? 'text-rose-400' : 'text-zinc-400'}">diff ${diffSecSign}${diffSec.toFixed(2)}s</div>
+          </td>
+          <td class="py-3 px-2 sm:px-4 text-right font-mono-timer align-top leading-snug">
+            <div class="text-zinc-100 font-semibold">${pct.toFixed(1)}%</div>
+            <div class="text-[11px] text-zinc-500">ref ${targetPct}%</div>
+            <div class="text-[11px] text-zinc-400">diff ${diffPctSign}${diffPct.toFixed(1)}%</div>
+          </td>
+          <td class="py-3 px-3 sm:px-4 text-right font-mono-timer text-zinc-300 font-semibold align-top">${formatTime(cumulative)}</td>
+        `;
+        splitsTableBody.appendChild(tr);
+      });
+    }
+
+    function calcTrimmedAverage(list, n) {
+      if (list.length < n) return '—';
+      const slice = list.slice(0, n).map(r => r.totalMs).sort((a, b) => a - b);
+      const drop = n >= 100 ? Math.max(1, Math.floor(n * 0.05)) : 1;
+      const trimmed = slice.slice(drop, slice.length - drop);
+      return formatTime(trimmed.reduce((a, b) => a + b, 0) / trimmed.length);
+    }
+
+    function renderHistory() {
+      const activeCfg = getActivePhaseConfig(currentMethodKey);
+      const modeLabel = historyModeFilter === 'normal' ? 'Normal Timer' : 'Split Timer';
+      historyMethodSubtitle.textContent = `${modeLabel} · ${getMethodDisplayName(currentMethodKey)}`;
+      phaseAvgCard.classList.toggle('hidden', historyModeFilter === 'normal');
+      subMethodBar.classList.add('hidden');
+
+      const filtered = solveHistory.filter(s => s.method === currentMethodKey && (s.mode || 'split') === historyModeFilter);
+      historySolvesCount.textContent = `${filtered.length} ${filtered.length === 1 ? 'solve' : 'solves'}`;
+
+      if (filtered.length === 0) {
+        statPB.textContent = '—';
+        statAo5.textContent = '—';
+        statAo12.textContent = '—';
+        statAo50.textContent = '—';
+        statAo100.textContent = '—';
+        statAo1000.textContent = '—';
+        phaseAveragesList.innerHTML = '';
+        historyTableBody.innerHTML = '';
+        emptyHistoryMsg.classList.remove('hidden');
+        return;
+      }
+
+      emptyHistoryMsg.classList.add('hidden');
+      const bestMs = Math.min(...filtered.map(r => r.totalMs));
+      statPB.textContent = formatTime(bestMs);
+      statAo5.textContent = calcTrimmedAverage(filtered, 5);
+      statAo12.textContent = calcTrimmedAverage(filtered, 12);
+      statAo50.textContent = calcTrimmedAverage(filtered, 50);
+      statAo100.textContent = calcTrimmedAverage(filtered, 100);
+      statAo1000.textContent = calcTrimmedAverage(filtered, 1000);
+
+      phaseAveragesList.innerHTML = '';
+      if (historyModeFilter === 'split') {
+        const is3x3Base = currentMethodKey === 'cfop4' && (selectedSubMethods.cfop4 || 'cfop') === 'custom';
+        if (is3x3Base) {
+          const bucketsOrder = [
+            { key: 'cross', label: 'Cross', color: PHASE_COLORS[0] },
+            { key: 'f2l', label: 'F2L', color: PHASE_COLORS[1] },
+            { key: 'oll', label: 'OLL', color: PHASE_COLORS[2] },
+            { key: 'pll', label: 'PLL', color: PHASE_COLORS[3] }
+          ];
+          bucketsOrder.forEach(b => {
+            const bucketTotals = [];
+            filtered.forEach(rec => {
+              if (!Array.isArray(rec.splits) || !rec.splits.length) return;
+              const recBuckets = Array.isArray(rec.phaseBuckets) && rec.phaseBuckets.length === rec.splits.length
+                ? rec.phaseBuckets
+                : (rec.phaseNames || []).map(n => {
+                    const low = String(n).toLowerCase();
+                    if (low.includes('cross')) return 'cross';
+                    if (low.includes('f2l') || low.includes('corner') || low.includes('edge')) return 'f2l';
+                    if (low.includes('oll') || low.includes('eo') || low.includes('co')) return 'oll';
+                    return 'pll';
+                  });
+              let sum = 0;
+              let matched = false;
+              rec.splits.forEach((ms, i) => {
+                if (recBuckets[i] === b.key && typeof ms === 'number') {
+                  sum += ms;
+                  matched = true;
+                }
+              });
+              if (matched) bucketTotals.push(sum);
+            });
+
+            const row = document.createElement('div');
+            row.className = 'flex items-center justify-between text-zinc-300';
+            const avgText = bucketTotals.length ? formatTime(bucketTotals.reduce((a, b) => a + b, 0) / bucketTotals.length) : '—';
+            row.innerHTML = `
+              <span class="flex items-center gap-2">
+                <span class="w-2 h-2 rounded-full" style="background:${b.color}"></span>
+                <span>${b.label}</span>
+              </span>
+              <span class="font-mono-timer font-semibold text-zinc-100">${avgText}</span>
+            `;
+            phaseAveragesList.appendChild(row);
+          });
+        } else {
+          const phaseCount = activeCfg.phases.length;
+          for (let i = 0; i < phaseCount; i++) {
+            const vals = filtered.map(r => Array.isArray(r.splits) ? r.splits[i] : undefined).filter(v => typeof v === 'number');
+            const row = document.createElement('div');
+            row.className = 'flex items-center justify-between text-zinc-300';
+            const avgText = vals.length ? formatTime(vals.reduce((a, b) => a + b, 0) / vals.length) : '—';
+            row.innerHTML = `
+              <span class="flex items-center gap-2">
+                <span class="w-2 h-2 rounded-full" style="background:${PHASE_COLORS[i % PHASE_COLORS.length]}"></span>
+                <span>${activeCfg.phases[i]}</span>
+              </span>
+              <span class="font-mono-timer font-semibold text-zinc-100">${avgText}</span>
+            `;
+            phaseAveragesList.appendChild(row);
+          }
+        }
+      }
+
+      historyTableBody.innerHTML = '';
+      filtered.forEach((rec, idx) => {
+        const tr = document.createElement('tr');
+        tr.className = 'hover:bg-zinc-800/50 cursor-pointer transition select-none';
+        const d = new Date(rec.date);
+        const dateStr = Number.isNaN(d.getTime()) ? '' : d.toLocaleDateString([], { month: 'short', day: 'numeric' });
+        const latestBadge = idx === 0
+          ? '<span class="ml-2 text-[10px] font-bold uppercase px-1.5 py-0.5 rounded bg-emerald-500/20 text-emerald-300">Latest</span>'
+          : '';
+        const modeTag = (rec.mode || 'split') === 'normal'
+          ? '<span class="text-[11px] text-zinc-500 ml-2">Normal</span>'
+          : `<span class="text-[11px] text-zinc-500 ml-2">${rec.splits ? rec.splits.length : 0} splits</span>`;
+
+        tr.innerHTML = `
+          <td class="py-3 px-4 font-mono-timer text-zinc-500 w-12">#${filtered.length - idx}</td>
+          <td class="py-3 px-2 font-mono-timer font-bold text-emerald-400">${formatTime(rec.totalMs)}${latestBadge}${modeTag}</td>
+          <td class="py-3 px-4 text-right text-xs text-zinc-500">${dateStr}</td>
+        `;
+
+        const startLongPress = () => {
+          longPressTriggered = false;
+          clearTimeout(longPressTimer);
+          tr.classList.add('bg-rose-500/15');
+          longPressTimer = setTimeout(() => {
+            longPressTriggered = true;
+            tr.classList.remove('bg-rose-500/15');
+            pendingDeleteSolveId = rec.id;
+            deleteSingleDesc.textContent = `Remove solve #${filtered.length - idx} (${formatTime(rec.totalMs)}) from history.`;
+            deleteSingleModal.classList.remove('hidden');
+          }, 550);
+        };
+
+        const cancelLongPress = () => {
+          clearTimeout(longPressTimer);
+          tr.classList.remove('bg-rose-500/15');
+        };
+
+        tr.addEventListener('pointerdown', startLongPress);
+        tr.addEventListener('pointerup', cancelLongPress);
+        tr.addEventListener('pointercancel', cancelLongPress);
+        tr.addEventListener('pointerleave', cancelLongPress);
+        tr.addEventListener('click', () => {
+          if (longPressTriggered) {
+            longPressTriggered = false;
+            return;
+          }
+          if ((rec.mode || 'split') === 'normal') return;
+          historyView.classList.add('hidden');
+          resultsView.classList.remove('hidden');
+          resultsView.classList.add('flex');
+          renderResults(rec);
+        });
+        historyTableBody.appendChild(tr);
+      });
+    }
+
+    function renderAlgorithmSvg(item) {
+      // Clean PLL diagram: colored side bars + clear cycle/swap geometry (no clutter)
+      if (item.pllType) {
+        const type = item.pllType;
+        const badge = type.toUpperCase();
+        const isEdgeOnly = ['ua', 'ub', 'h', 'z'].includes(type);
+        const isCornerOnly = ['aa', 'ab', 'e'].includes(type);
+        const accent = isEdgeOnly ? '#38bdf8' : (isCornerOnly ? '#f59e0b' : '#10b981');
+
+        let diagram = '';
+        if (type === 'ua') diagram = `<path d="M26 24 H52" stroke="#38bdf8" stroke-width="3.2" stroke-linecap="round"/><polygon points="58,24 50,20 50,28" fill="#38bdf8"/><path d="M54 32 V52" stroke="#38bdf8" stroke-width="3.2" stroke-linecap="round"/><polygon points="54,58 50,50 58,50" fill="#38bdf8"/><path d="M26 54 H46" stroke="#38bdf8" stroke-width="3.2" stroke-linecap="round"/><polygon points="20,54 28,50 28,58" fill="#38bdf8"/>`;
+        else if (type === 'ub') diagram = `<path d="M54 24 H28" stroke="#38bdf8" stroke-width="3.2" stroke-linecap="round"/><polygon points="22,24 30,20 30,28" fill="#38bdf8"/><path d="M26 32 V52" stroke="#38bdf8" stroke-width="3.2" stroke-linecap="round"/><polygon points="26,58 22,50 30,50" fill="#38bdf8"/><path d="M54 54 H34" stroke="#38bdf8" stroke-width="3.2" stroke-linecap="round"/><polygon points="60,54 52,50 52,58" fill="#38bdf8"/>`;
+        else if (type === 'h') diagram = `<path d="M22 40 H58" stroke="#38bdf8" stroke-width="3.2"/><polygon points="62,40 55,36 55,44" fill="#38bdf8"/><polygon points="18,40 25,36 25,44" fill="#38bdf8"/><path d="M40 22 V58" stroke="#38bdf8" stroke-width="3.2"/><polygon points="40,62 36,55 44,55" fill="#38bdf8"/><polygon points="40,18 36,25 44,25" fill="#38bdf8"/>`;
+        else if (type === 'z') diagram = `<path d="M26 24 H54 L26 56 H54" fill="none" stroke="#38bdf8" stroke-width="3.2" stroke-linejoin="round"/><polygon points="58,56 50,52 50,60" fill="#38bdf8"/>`;
+        else if (type === 'aa') diagram = `<path d="M24 24 L56 24 L56 56 Z" fill="none" stroke="#f59e0b" stroke-width="3" stroke-linejoin="round"/>`;
+        else if (type === 'ab') diagram = `<path d="M56 24 L24 24 L24 56 Z" fill="none" stroke="#f59e0b" stroke-width="3" stroke-linejoin="round"/>`;
+        else if (type === 'e') diagram = `<line x1="24" y1="24" x2="56" y2="24" stroke="#f59e0b" stroke-width="3.2"/><line x1="24" y1="56" x2="56" y2="56" stroke="#f59e0b" stroke-width="3.2"/>`;
+        else diagram = `<rect x="24" y="24" width="32" height="32" rx="6" fill="none" stroke="${accent}" stroke-width="2.6" stroke-dasharray="6 4"/><circle cx="40" cy="40" r="6" fill="${accent}"/>`;
+
+        return `
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 80 80" width="64" height="64" class="block w-16 h-16 shrink-0 rounded-xl bg-zinc-950 border border-zinc-800">
+            <rect x="18" y="6" width="44" height="5" rx="2" fill="#ef4444"/>
+            <rect x="18" y="69" width="44" height="5" rx="2" fill="#f97316"/>
+            <rect x="6" y="18" width="5" height="44" rx="2" fill="#3b82f6"/>
+            <rect x="69" y="18" width="5" height="44" rx="2" fill="#10b981"/>
+            <rect x="16" y="16" width="48" height="48" rx="6" fill="#18181b" stroke="#3f3f46" stroke-width="1.5"/>
+            ${diagram}
+            <text x="40" y="77" text-anchor="middle" fill="#a1a1aa" font-size="8" font-family="JetBrains Mono, monospace">${badge}</text>
+          </svg>
+        `;
+      }
+
+      // Clean OLL diagram: U-face yellow stickers + outer edge/corner orientation bars
+      if (item.top && item.side) {
+        const rects = [];
+        for (let r = 0; r < 3; r++) {
+          for (let c = 0; c < 3; c++) {
+            const isYellow = item.top[r * 3 + c] === 1;
+            rects.push(`<rect x="${20 + c * 13.5}" y="${20 + r * 13.5}" width="12" height="12" rx="2" fill="${isYellow ? '#facc15' : '#27272a'}" stroke="#09090b" stroke-width="0.8"/>`);
+          }
+        }
+        for (let i = 0; i < 3; i++) {
+          const tOn = item.side.t[i] === 1;
+          const bOn = item.side.b[i] === 1;
+          const lOn = item.side.l[i] === 1;
+          const rOn = item.side.r[i] === 1;
+          rects.push(`<rect x="${20 + i * 13.5}" y="7" width="12" height="6.5" rx="1.5" fill="${tOn ? '#facc15' : '#3f3f46'}"/>`);
+          rects.push(`<rect x="${20 + i * 13.5}" y="66.5" width="12" height="6.5" rx="1.5" fill="${bOn ? '#facc15' : '#3f3f46'}"/>`);
+          rects.push(`<rect x="7" y="${20 + i * 13.5}" width="6.5" height="12" rx="1.5" fill="${lOn ? '#facc15' : '#3f3f46'}"/>`);
+          rects.push(`<rect x="66.5" y="${20 + i * 13.5}" width="6.5" height="12" rx="1.5" fill="${rOn ? '#facc15' : '#3f3f46'}"/>`);
+        }
+        return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 80 80" width="64" height="64" class="block w-16 h-16 shrink-0 rounded-xl bg-zinc-950 border border-zinc-800">${rects.join('')}</svg>`;
+      }
+
+      // 2x2 Ortega & Parity clean schematic
+      const caseType = item.caseType || 'oll-h';
+      if (caseType === 'parity-oll') {
+        return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 80 80" width="64" height="64" class="block w-16 h-16 shrink-0 rounded-xl bg-zinc-950 border border-zinc-800"><rect x="16" y="16" width="48" height="48" rx="8" fill="#18181b" stroke="#3f3f46"/><rect x="31" y="16" width="18" height="14" rx="3" fill="#f43f5e"/><text x="40" y="52" text-anchor="middle" fill="#fda4af" font-size="11" font-weight="700" font-family="JetBrains Mono, monospace">FLIP</text></svg>`;
+      }
+      if (caseType === 'parity-pll') {
+        return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 80 80" width="64" height="64" class="block w-16 h-16 shrink-0 rounded-xl bg-zinc-950 border border-zinc-800"><rect x="16" y="16" width="48" height="48" rx="8" fill="#18181b" stroke="#3f3f46"/><path d="M24 32 H56" stroke="#38bdf8" stroke-width="3.5"/><polygon points="59,32 52,28 52,36" fill="#38bdf8"/><polygon points="21,32 28,28 28,36" fill="#38bdf8"/><text x="40" y="54" text-anchor="middle" fill="#7dd3fc" font-size="10" font-weight="700" font-family="JetBrains Mono, monospace">SWAP</text></svg>`;
+      }
+      const isPbl = caseType.startsWith('pbl');
+      return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 80 80" width="64" height="64" class="block w-16 h-16 shrink-0 rounded-xl bg-zinc-950 border border-zinc-800"><rect x="18" y="18" width="20" height="20" rx="4" fill="#facc15"/><rect x="42" y="18" width="20" height="20" rx="4" fill="${caseType === 'pbl-adj' ? '#facc15' : '#3f3f46'}"/><rect x="18" y="42" width="20" height="20" rx="4" fill="#3f3f46"/><rect x="42" y="42" width="20" height="20" rx="4" fill="${isPbl ? '#38bdf8' : '#facc15'}"/></svg>`;
+    }
+
+    function openAlgorithmsView(tab = activeAlgTab) {
+      activeAlgTab = tab;
+      isAlgorithmsViewOpen = true;
+      expandedAlgId = null;
+      cancelAnimationFrame(inspectionRaf);
+      cancelAnimationFrame(solveRaf);
+      clearCancelPrompt();
+      state = 'idle';
+      setInspectionVisual(false);
+      tapZone.classList.add('hidden');
+      resultsView.classList.add('hidden');
+      resultsView.classList.remove('flex');
+      historyView.classList.add('hidden');
+      methodSelector.classList.add('hidden');
+      subMethodBar.classList.add('hidden');
+      algorithmsView.classList.remove('hidden');
+      updateHeaderNavThumb('algs');
+      updateModeUI();
+      updateTimerEdgeStats();
+
+      algTabBtns.forEach(btn => {
+        const isActive = btn.dataset.algTab === activeAlgTab;
+        btn.className = isActive
+          ? 'alg-tab-btn py-2 rounded-xl text-xs font-bold border transition bg-emerald-500/15 border-emerald-500/50 text-emerald-300'
+          : 'alg-tab-btn py-2 rounded-xl text-xs font-bold border transition bg-zinc-900 border-zinc-800 text-zinc-400 hover:text-zinc-200';
+      });
+
+      const items = ALGORITHMS_DB[activeAlgTab] || [];
+      algorithmsList.innerHTML = '';
+      items.forEach(item => {
+        const selectedAlg = preferredAlgs[item.id] || item.alts[0];
+        const isExpanded = expandedAlgId === item.id;
+
+        const card = document.createElement('div');
+        card.className = 'rounded-2xl bg-zinc-900/85 border border-zinc-800 p-3.5 flex flex-col gap-2.5 self-start w-full';
+
+        const topRow = document.createElement('button');
+        topRow.type = 'button';
+        topRow.className = 'w-full flex items-center gap-3 text-left';
+        topRow.innerHTML = `
+          ${renderAlgorithmSvg(item)}
+          <div class="min-w-0 flex-1">
+            <div class="flex items-center justify-between gap-2">
+              <div class="text-xs font-bold text-emerald-300 truncate">${item.name}</div>
+              <span class="text-[11px] text-zinc-500 shrink-0">${isExpanded ? 'Hide' : 'Alts'}</span>
+            </div>
+            <div class="font-mono-timer text-xs sm:text-sm text-zinc-100 select-text mt-1 leading-snug">${selectedAlg}</div>
+          </div>
+        `;
+
+        topRow.addEventListener('click', () => {
+          expandedAlgId = isExpanded ? null : item.id;
+          openAlgorithmsView(activeAlgTab);
+        });
+        card.appendChild(topRow);
+
+        if (isExpanded) {
+          const altBox = document.createElement('div');
+          altBox.className = 'pt-2 border-t border-zinc-800 flex flex-col gap-1.5';
+          item.alts.forEach(algText => {
+            const isChosen = algText === selectedAlg;
+            const altBtn = document.createElement('button');
+            altBtn.type = 'button';
+            altBtn.className = isChosen
+              ? 'w-full text-left px-2.5 py-2 rounded-xl bg-emerald-500/15 border border-emerald-500/40 text-emerald-200 font-mono-timer text-xs'
+              : 'w-full text-left px-2.5 py-2 rounded-xl bg-zinc-950/70 border border-zinc-800 text-zinc-300 hover:border-zinc-700 font-mono-timer text-xs';
+            altBtn.textContent = algText;
+            altBtn.addEventListener('click', () => {
+              preferredAlgs[item.id] = algText;
+              savePrefs();
+              expandedAlgId = null;
+              openAlgorithmsView(activeAlgTab);
+            });
+            altBox.appendChild(altBtn);
+          });
+          card.appendChild(altBox);
+        }
+
+        algorithmsList.appendChild(card);
+      });
+    }
+
+    function toggleHistoryView() {
+      if (!historyView.classList.contains('hidden')) {
+        resetToIdle();
+        return;
+      }
+      cancelAnimationFrame(inspectionRaf);
+      cancelAnimationFrame(solveRaf);
+      state = 'idle';
+      setInspectionVisual(false);
+      historyModeFilter = appMode;
+      tapZone.classList.add('hidden');
+      algorithmsView.classList.add('hidden');
+      resultsView.classList.add('hidden');
+      resultsView.classList.remove('flex');
+      historyView.classList.remove('hidden');
+      updateHeaderNavThumb('history');
+      renderHistory();
+    }
+
+    function handlePrimaryAction() {
+      if (!historyView.classList.contains('hidden') || !resultsView.classList.contains('hidden') || !algorithmsView.classList.contains('hidden')) return;
+      if (state === 'idle') {
+        if (inspectionEnabled) startInspection(); else startSolve();
+      } else if (state === 'inspecting') {
+        startSolve();
+      } else if (state === 'running') {
+        if (appMode === 'normal') finishSolve(performance.now() - solveStart); else recordSplit();
+      } else if (state === 'finished') {
+        if (appMode === 'normal') {
+          splits = [];
+          currentPhaseIndex = 0;
+          lastSplitInfo.textContent = '';
+          stepCounter.textContent = '';
+          refreshScramble();
+          if (inspectionEnabled) startInspection(); else startSolve();
+        } else {
+          resetToIdle();
+        }
+      }
+    }
+
+    function openCustomStepsModal() {
+      customStepsList.innerHTML = '';
+      BASE_3X3_STAGES.forEach(stage => {
+        const box = document.createElement('div');
+        box.className = 'rounded-xl bg-zinc-950/70 border border-zinc-800 p-2.5 flex flex-col gap-1.5';
+        box.innerHTML = `<div class="text-xs font-bold text-zinc-300">${stage.title}</div>`;
+
+        stage.options.forEach(opt => {
+          const checked = base3x3Choices[stage.id] === opt.key ? 'checked' : '';
+          const label = document.createElement('label');
+          label.className = 'flex items-center gap-2 text-xs text-zinc-200 cursor-pointer py-0.5';
+          label.innerHTML = `
+            <input type="radio" name="stage_${stage.id}" value="${opt.key}" class="accent-emerald-400" ${checked} />
+            <span>${opt.label}</span>
+          `;
+          box.appendChild(label);
+        });
+        customStepsList.appendChild(box);
+      });
+      customStepsModal.classList.remove('hidden');
+    }
+
+    menuBtn.addEventListener('click', e => {
+      e.stopPropagation();
+      updateHistoryBadge();
+      menuDropdown.classList.toggle('hidden');
+    });
+    menuDropdown.addEventListener('pointerdown', e => e.stopPropagation());
+    menuDropdown.addEventListener('click', e => e.stopPropagation());
+
+    modeMenuBtns.forEach(btn => {
+      btn.addEventListener('click', e => {
+        e.stopPropagation();
+        const nextMode = btn.dataset.mode;
+        if (nextMode !== 'split' && nextMode !== 'normal') return;
+        appMode = nextMode;
+        historyModeFilter = appMode;
+        savePrefs();
+        menuDropdown.classList.add('hidden');
+        if (!historyView.classList.contains('hidden')) {
+          updateModeUI();
+          renderHistory();
+        } else {
+          resetToIdle();
+        }
+      });
+    });
+
+    let ignoreNextOutsideClick = false;
+
+    const closeMenuOnOutside = e => {
+      if (menuDropdown.classList.contains('hidden')) return;
+      if (menuBtn.contains(e.target) || menuDropdown.contains(e.target)) return;
+      menuDropdown.classList.add('hidden');
+      ignoreNextOutsideClick = true;
+      e.preventDefault();
+      e.stopPropagation();
+      e.stopImmediatePropagation();
+    };
+    document.addEventListener('pointerdown', closeMenuOnOutside, true);
+    document.addEventListener('click', e => {
+      if (ignoreNextOutsideClick) {
+        ignoreNextOutsideClick = false;
+        e.preventDefault();
+        e.stopPropagation();
+        e.stopImmediatePropagation();
+        return;
+      }
+      closeMenuOnOutside(e);
+    }, true);
+    algMenuBtns.forEach(btn => {
+      btn.addEventListener('click', e => {
+        e.stopPropagation();
+        menuDropdown.classList.add('hidden');
+        openAlgorithmsView(btn.dataset.algTab);
+      });
+    });
+
+    algTabBtns.forEach(btn => {
+      btn.addEventListener('click', () => openAlgorithmsView(btn.dataset.algTab));
+    });
+    closeAlgBtn.addEventListener('click', () => resetToIdle());
+
+    methodBtns.forEach(btn => {
+      btn.addEventListener('click', e => {
+        e.stopPropagation();
+        const nextMethod = btn.dataset.method;
+        if (!METHODS[nextMethod]) return;
+        currentMethodKey = nextMethod;
+        savePrefs();
+        updateMethodButtons();
+        if (!resultsView.classList.contains('hidden') || !historyView.classList.contains('hidden') || state === 'finished') {
+          resetToIdle();
+        } else if (state === 'idle') {
+          refreshScramble();
+        }
+      });
+    });
+
+    customize3x3Btn.addEventListener('click', e => { e.stopPropagation(); openCustomStepsModal(); });
+    closeCustomStepsBtn.addEventListener('click', () => customStepsModal.classList.add('hidden'));
+    resetCustomStepsBtn.addEventListener('click', () => {
+      base3x3Choices = { cross: 'cross_std', f2l: 'f2l_together', oll: 'oll_1look', pll: 'pll_1look' };
+      savePrefs();
+      openCustomStepsModal();
+      if (state === 'idle') resetToIdle();
+    });
+
+    saveCustomStepsBtn.addEventListener('click', () => {
+      BASE_3X3_STAGES.forEach(stage => {
+        const checked = customStepsList.querySelector(`input[name="stage_${stage.id}"]:checked`);
+        if (checked) base3x3Choices[stage.id] = checked.value;
+      });
+      savePrefs();
+      customStepsModal.classList.add('hidden');
+      if (state === 'idle') resetToIdle();
+    });
+
+    settingsBtn.addEventListener('click', e => {
+      e.stopPropagation();
+      settingInspection.checked = inspectionEnabled;
+      settingSound.checked = soundEnabled;
+      settingVibration.checked = vibrationEnabled;
+      loadCloudConfig();
+      syncFeedbackText.textContent = '';
+      settingsModal.classList.remove('hidden');
+    });
+    closeSettingsBtn.addEventListener('click', () => settingsModal.classList.add('hidden'));
+    saveSettingsBtn.addEventListener('click', () => {
+      inspectionEnabled = settingInspection.checked;
+      soundEnabled = settingSound.checked;
+      vibrationEnabled = settingVibration.checked;
+      cloudConfig.url = cloudUrlInput.value.trim().replace(/\/+$/, '');
+      cloudConfig.anonKey = cloudKeyInput.value.trim();
+      cloudConfig.userEmail = authEmailInput.value.trim();
+      savePrefs();
+      saveCloudConfig();
+      settingsModal.classList.add('hidden');
+      if (state === 'idle') resetToIdle();
+    });
+
+    openImportBtn.addEventListener('click', e => {
+      e.stopPropagation();
+      importCubeSelect.value = currentMethodKey;
+      importTextarea.value = '';
+      updateImportPreview();
+      importModal.classList.remove('hidden');
+    });
+    closeImportBtn.addEventListener('click', () => importModal.classList.add('hidden'));
+    importCubeSelect.addEventListener('change', updateImportPreview);
+    importTextarea.addEventListener('input', updateImportPreview);
+
+    importFileInput.addEventListener('change', e => {
+      const file = e.target.files && e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        importTextarea.value = String(reader.result || '');
+        updateImportPreview();
+      };
+      reader.readAsText(file);
+    });
+
+    confirmImportBtn.addEventListener('click', () => {
+      const parsed = parseImportedSolves(importTextarea.value, importCubeSelect.value);
+      if (!parsed.length) return;
+      const ordered = [...parsed].reverse();
+      const existingKeys = new Set(solveHistory.map(s => `${s.mode}|${s.method}|${s.totalMs}|${s.date}`));
+      const fresh = ordered.filter(s => !existingKeys.has(`${s.mode}|${s.method}|${s.totalMs}|${s.date}`));
+      solveHistory = [...fresh, ...solveHistory];
+      saveHistory();
+      updateHistoryBadge();
+      importModal.classList.add('hidden');
+      settingsModal.classList.remove('hidden');
+      if (!historyView.classList.contains('hidden')) renderHistory();
+    });
+
+    exportJsonBtn.addEventListener('click', () => {
+      const blob = new Blob([JSON.stringify({ exportedAt: new Date().toISOString(), solves: solveHistory }, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `timer-backup-${new Date().toISOString().slice(0, 10)}.json`;
+      a.click();
+      URL.revokeObjectURL(url);
+    });
+
+    authSignInBtn.addEventListener('click', handleAuthSignIn);
+    syncNowBtn.addEventListener('click', handleSyncNow);
+
+    historyBtn.addEventListener('click', e => {
+      e.stopPropagation();
+      menuDropdown.classList.add('hidden');
+      toggleHistoryView();
+    });
+
+    timerNavBtn.addEventListener('click', e => {
+      e.stopPropagation();
+      menuDropdown.classList.add('hidden');
+      updateHeaderNavThumb('timer');
+      resetToIdle();
+    });
+
+    moreNavBtn.addEventListener('click', e => {
+      e.stopPropagation();
+      menuDropdown.classList.add('hidden');
+      openAlgorithmsView(activeAlgTab);
+    });
+
+    cancelClearBtn.addEventListener('click', () => confirmModal.classList.add('hidden'));
+
+    confirmClearBtn.addEventListener('click', () => {
+      solveHistory = solveHistory.filter(s => !(s.method === currentMethodKey && (s.mode || 'split') === historyModeFilter));
+      saveHistory();
+      updateHistoryBadge();
+      confirmModal.classList.add('hidden');
+      renderHistory();
+    });
+
+    cancelDeleteSingleBtn.addEventListener('click', () => {
+      pendingDeleteSolveId = null;
+      deleteFromResultsView = false;
+      deleteSingleModal.classList.add('hidden');
+    });
+
+    confirmDeleteSingleBtn.addEventListener('click', () => {
+      if (pendingDeleteSolveId !== null) {
+        solveHistory = solveHistory.filter(s => s.id !== pendingDeleteSolveId);
+        saveHistory();
+        updateHistoryBadge();
+      }
+      pendingDeleteSolveId = null;
+      deleteSingleModal.classList.add('hidden');
+      if (deleteFromResultsView) {
+        deleteFromResultsView = false;
+        resetToIdle();
+      } else {
+        renderHistory();
+      }
+    });
+
+    deleteResultSolveBtn.addEventListener('click', e => {
+      e.stopPropagation();
+      const id = Number(deleteResultSolveBtn.dataset.solveId);
+      if (!id) return;
+      pendingDeleteSolveId = id;
+      deleteFromResultsView = true;
+      deleteSingleDesc.textContent = 'Remove this solve from history?';
+      deleteSingleModal.classList.remove('hidden');
+    });
+
+    refreshScrambleBtn.addEventListener('click', e => { e.stopPropagation(); if (state === 'idle') refreshScramble(); });
+    runningResetBtn.addEventListener('click', e => {
+      e.stopPropagation();
+      if (cancelConfirmBox.classList.contains('hidden')) openCancelPrompt();
+      else clearCancelPrompt();
+    });
+    confirmCancelSolveBtn.addEventListener('click', e => {
+      e.stopPropagation();
+      resetToIdle();
+    });
+    nextSolveBtn.addEventListener('click', e => { e.stopPropagation(); resetToIdle(); });
+    tapZone.addEventListener('click', () => handlePrimaryAction());
+
+    window.addEventListener('keydown', e => {
+      if (e.code === 'Space') {
+        if (!settingsModal.classList.contains('hidden') || !confirmModal.classList.contains('hidden') || !customStepsModal.classList.contains('hidden') || !deleteSingleModal.classList.contains('hidden')) return;
+        e.preventDefault();
+        if (e.repeat) return;
+        handlePrimaryAction();
+      } else if (e.code === 'Escape') {
+        settingsModal.classList.add('hidden');
+        importModal.classList.add('hidden');
+        confirmModal.classList.add('hidden');
+        customStepsModal.classList.add('hidden');
+        deleteSingleModal.classList.add('hidden');
+        pendingDeleteSolveId = null;
+        menuDropdown.classList.add('hidden');
+        if (state === 'running' || state === 'inspecting') resetToIdle();
+      }
+    });
+
+    loadPrefs();
+    loadHistory();
+    loadCloudConfig();
+    historyModeFilter = appMode;
+    updateModeUI();
+    updateHeaderNavThumb('timer');
+    resetToIdle();
+  </script>
+</body>
+</html>
