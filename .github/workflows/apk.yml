@@ -1,0 +1,25 @@
+name: Build APK
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 21 }
+      - run: mkdir -p www && cp index.html www/
+      - run: npm install
+      - run: npx cap add android
+      - run: npx cap sync android
+      - run: cd android && chmod +x gradlew && ./gradlew assembleDebug
+      - run: cp android/app/build/outputs/apk/debug/app-debug.apk split-timer.apk
+      - run: gh release create "v${{ github.run_number }}" split-timer.apk --title "Split Timer v${{ github.run_number }}" --notes "Android APK"
+        env:
+          GH_TOKEN: ${{ github.token }}
