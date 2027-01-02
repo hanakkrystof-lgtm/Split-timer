@@ -53,6 +53,7 @@
     html[data-theme] input { accent-color: var(--ac) !important; }
   </style>
   <script>try { const t = localStorage.getItem('splitTimerTheme'); if (t) document.documentElement.dataset.theme = t; } catch (e) {}</script>
+  <style>html[data-theme] td .text-emerald-400 { color: #34d399 !important; }</style>
 </head>
 <body class="bg-zinc-950 text-zinc-100 min-h-screen flex flex-col select-none overflow-x-hidden">
   <!-- Top Header -->
@@ -1802,17 +1803,62 @@
       renderResults(record);
     }
 
+    function calcMedian(values) {
+      if (!values.length) return 0;
+      const sorted = [...values].sort((a, b) => a - b);
+      const mid = Math.floor(sorted.length / 2);
+      return sorted.length % 2 === 0
+        ? (sorted[mid - 1] + sorted[mid]) / 2
+        : sorted[mid];
+    }
+
+    function calcTrimmedMean(values) {
+      if (!values.length) return 0;
+      const sorted = [...values].sort((a, b) => a - b);
+      if (sorted.length < 6) {
+        return sorted.reduce((a, b) => a + b, 0) / sorted.length;
+      }
+      const drop = Math.max(1, Math.floor(sorted.length * 0.1));
+      const trimmed = sorted.slice(drop, sorted.length - drop);
+      return trimmed.reduce((a, b) => a + b, 0) / trimmed.length;
+    }
+
+    function getPhaseThresholds(phaseLabel, bucket) {
+      const key = String(bucket || phaseLabel || '').toLowerCase();
+      if (key.includes('f2l') || key.includes('block') || key.includes('pair') || key.includes('memo') || key.includes('edge pairing')) {
+        return { slowRatio: 1.26, fastRatio: 0.84, minDiffMs: 550 };
+      }
+      if (key.includes('oll') || key.includes('pll') || key.includes('cmll') || key.includes('zbll') || key.includes('cll') || key.includes('pbl') || key.includes('eo') || key.includes('co')) {
+        return { slowRatio: 1.18, fastRatio: 0.88, minDiffMs: 350 };
+      }
+      if (key.includes('cross') || key.includes('line')) {
+        return { slowRatio: 1.32, fastRatio: 0.80, minDiffMs: 400 };
+      }
+      return { slowRatio: 1.22, fastRatio: 0.86, minDiffMs: 450 };
+    }
+
     function renderResults(record) {
       const activeCfg = getActivePhaseConfig(record.method);
-      const phases = Array.isArray(record.phaseNames) && record.phaseNames.length === record.splits.length ? record.phaseNames : activeCfg.phases;
-      const targets = Array.isArray(record.targetPct) && record.targetPct.length === record.splits.length ? record.targetPct : activeCfg.targetPct;
+      const phases = Array.isArray(record.phaseNames) && record.phaseNames.length === record.splits.length
+        ? record.phaseNames
+        : activeCfg.phases;
+      const buckets = Array.isArray(record.phaseBuckets) && record.phaseBuckets.length === record.splits.length
+        ? record.phaseBuckets
+        : (activeCfg.buckets || []);
+      const targets = Array.isArray(record.targetPct) && record.targetPct.length === record.splits.length
+        ? record.targetPct
+        : activeCfg.targetPct;
 
-      // Personal Ao50 phase averages (fallback to available split solves, then targetPct estimate)
-      const splitSolves = solveHistory.filter(s => s.method === record.method && (s.mode || 'split') === 'split' && Array.isArray(s.splits) && s.splits.length === record.splits.length);
+      const splitSolves = solveHistory.filter(s =>
+        s.method === record.method &&
+        (s.mode || 'split') === 'split' &&
+        Array.isArray(s.splits) &&
+        s.splits.length === record.splits.length
+      );
       const refSample = splitSolves.slice(0, Math.min(50, splitSolves.length));
       const hasReliableSample = refSample.length >= 5;
       const refAvgTotalMs = refSample.length
-        ? refSample.reduce((sum, s) => sum + s.totalMs, 0) / refSample.length
+        ? calcTrimmedMean(refSample.map(s => s.totalMs))
         : record.totalMs;
       const refLabel = splitSolves.length >= 50 ? 'Ao50 avg' : `Avg (${Math.max(1, refSample.length)} solves)`;
 
@@ -1833,6 +1879,7 @@
         const pct = record.totalMs > 0 ? (ms / record.totalMs) * 100 : 0;
         const color = PHASE_COLORS[idx % PHASE_COLORS.length];
         const phaseLabel = phases[idx] || `Phase ${idx + 1}`;
+        const bucket = buckets[idx] || null;
 
         const bar = document.createElement('div');
         bar.style.width = `${Math.max(pct, 2)}%`;
@@ -1845,42 +1892,54 @@
         chartLegend.appendChild(legendItem);
 
         cumulative += ms;
-        const phaseSamples = refSample.map(s => s.splits[idx]).filter(v => typeof v === 'number');
-        const targetPct = targets[idx] || 0;
-        const targetMs = phaseSamples.length
-          ? phaseSamples.reduce((a, b) => a + b, 0) / phaseSamples.length
-          : (refAvgTotalMs * targetPct) / 100;
-        const ratio = targetMs > 0 ? ms / targetMs : 1;
+        const phaseSamples = refSample
+          .map(s => s.splits[idx])
+          .filter(v => typeof v === 'number' && Number.isFinite(v));
 
-        // Keep most cells neutral; only flag clearly slow phases in red and clearly fast ones in green
+        const baselineMs = phaseSamples.length >= 5
+          ? calcMedian(phaseSamples)
+          : (refAvgTotalMs * (targets[idx] || 0)) / 100;
+        const displayAvgMs = phaseSamples.length
+          ? calcTrimmedMean(phaseSamples)
+          : baselineMs;
+
+        const { slowRatio, fastRatio, minDiffMs } = getPhaseThresholds(phaseLabel, bucket);
+        const ratio = baselineMs > 0 ? ms / baselineMs : 1;
+        const diffMs = ms - baselineMs;
+
+        const isSlow = hasReliableSample && baselineMs > 0 && ratio >= slowRatio && diffMs >= minDiffMs;
+        const isFast = !isSlow && hasReliableSample && baselineMs > 0 && ratio <= fastRatio && Math.abs(diffMs) >= Math.min(minDiffMs, 350);
+
         let timeColorClass = 'text-zinc-100';
-        let alertBadge = '';
-        if (hasReliableSample && ratio >= 1.12) {
+        let statusBadge = '';
+        if (isSlow) {
           timeColorClass = 'text-rose-400';
-          alertBadge = `<span class="ml-1.5 text-[10px] font-bold uppercase px-1.5 py-0.5 rounded bg-rose-500/15 text-rose-300 border border-rose-500/30">Slow</span>`;
-        } else if (hasReliableSample && ratio <= 0.88) {
+          statusBadge = `<span class="ml-1.5 text-[10px] font-bold uppercase px-1.5 py-0.5 rounded bg-rose-500/15 text-rose-300 border border-rose-500/30">Slow</span>`;
+        } else if (isFast) {
           timeColorClass = 'text-emerald-400';
+          statusBadge = `<span class="ml-1.5 text-[10px] font-bold uppercase px-1.5 py-0.5 rounded bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">Fast</span>`;
         }
 
-        const diffSec = (ms - targetMs) / 1000;
+        const diffSec = (ms - displayAvgMs) / 1000;
         const diffSecSign = diffSec >= 0 ? '+' : '';
+        const targetPct = targets[idx] || 0;
         const diffPct = pct - targetPct;
         const diffPctSign = diffPct >= 0 ? '+' : '';
 
         const tr = document.createElement('tr');
-        tr.className = hasReliableSample && ratio >= 1.12 ? 'bg-rose-500/5' : '';
+        tr.className = isSlow ? 'bg-rose-500/5' : (isFast ? 'bg-emerald-500/5' : '');
         tr.innerHTML = `
           <td class="py-3 px-3 sm:px-4 font-medium text-zinc-200 align-top">
             <div class="flex items-center gap-2 flex-wrap">
               <span class="w-2.5 h-2.5 rounded-full shrink-0" style="background:${color}"></span>
               <span>${phaseLabel}</span>
-              ${alertBadge}
+              ${statusBadge}
             </div>
           </td>
           <td class="py-3 px-2 sm:px-4 text-right font-mono-timer align-top leading-snug">
             <div class="${timeColorClass} font-semibold">${formatTime(ms)}</div>
-            <div class="text-[11px] text-zinc-500">avg ${formatTime(targetMs)}</div>
-            <div class="text-[11px] ${hasReliableSample && ratio >= 1.12 ? 'text-rose-400' : 'text-zinc-400'}">diff ${diffSecSign}${diffSec.toFixed(2)}s</div>
+            <div class="text-[11px] text-zinc-500">avg ${formatTime(displayAvgMs)}</div>
+            <div class="text-[11px] ${isSlow ? 'text-rose-400' : (isFast ? 'text-emerald-400' : 'text-zinc-400')}">diff ${diffSecSign}${diffSec.toFixed(2)}s</div>
           </td>
           <td class="py-3 px-2 sm:px-4 text-right font-mono-timer align-top leading-snug">
             <div class="text-zinc-100 font-semibold">${pct.toFixed(1)}%</div>
