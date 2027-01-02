@@ -437,11 +437,33 @@
         <button type="button" id="closeSettingsBtn" class="text-zinc-400 hover:text-zinc-100 text-sm font-semibold px-2 py-1 rounded-lg hover:bg-zinc-800 transition">✕</button>
       </div>
 
-      <div><div class="text-sm font-semibold text-zinc-100 mb-2">Theme</div><div id="themeCards" class="grid grid-cols-3 gap-2"></div></div>
-      <label class="flex items-center justify-between gap-3 p-3 rounded-xl bg-zinc-950/70 border border-zinc-800">
-        <span class="text-sm font-semibold text-zinc-100">Language</span>
-        <select id="settingLang" class="px-3 py-2 rounded-lg bg-zinc-900 border border-zinc-800 text-zinc-100 text-sm"><option value="en">English</option><option value="cs">Čeština</option></select>
-      </label>
+      <div class="p-3 rounded-2xl bg-zinc-950/70 border border-zinc-800">
+        <div class="text-sm font-semibold text-zinc-100 mb-2">Theme</div>
+        <div id="themeButtons" class="flex flex-wrap gap-2"></div>
+      </div>
+      <script>
+      (() => {
+        const box = document.getElementById('themeButtons');
+        const themes = [['', 'Green', '#09090b', '#10b981'], ['orel', 'Eagle', '#000000', '#c00000'], ['ocean', 'Ocean', '#020b16', '#0284c7'], ['neon', 'Neon', '#0a0414', '#a21caf'], ['zlato', 'Gold', '#0c0a05', '#d4a017']];
+        const apply = id => {
+          if (id) document.documentElement.dataset.theme = id; else delete document.documentElement.dataset.theme;
+          const t = themes.find(x => x[0] === id) || themes[0];
+          // Android app: colour the status and navigation bar areas like the theme
+          window.Capacitor?.Plugins?.EdgeToEdge?.setBackgroundColor({ color: t[2] });
+          box.querySelectorAll('button').forEach(b => b.style.borderColor = b.dataset.id === t[0] ? t[3] : 'transparent');
+          box.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', b.dataset.id === t[0]));
+        };
+        themes.forEach(([id, name, bg, accent]) => {
+          const b = document.createElement('button');
+          b.type = 'button'; b.dataset.id = id;
+          b.style.cssText = 'display:flex;align-items:center;gap:6px;padding:8px 14px;border-radius:999px;border:2px solid transparent;color:#fff;font-size:12px;font-weight:700;background:' + bg;
+          b.innerHTML = '<span style="width:12px;height:12px;border-radius:50%;background:' + accent + '"></span>' + name;
+          b.addEventListener('click', () => { apply(id); try { localStorage.setItem('splitTimerTheme', id); } catch (e) {} });
+          box.appendChild(b);
+        });
+        apply(document.documentElement.dataset.theme || '');
+      })();
+      </script>
       <label class="flex items-center justify-between gap-3 p-3 rounded-xl bg-zinc-950/70 border border-zinc-800 cursor-pointer">
         <div>
           <div class="text-sm font-semibold text-zinc-100">15s Inspection</div>
@@ -3288,49 +3310,6 @@ function renderIso(item){
         .forEach(type => window.addEventListener(type, block, { capture: true, passive: false }));
       window.addEventListener('keydown', () => { swallow = false; }, true);
     })();
-  </script>
-<script>
-  (() => {
-    const box = document.getElementById('themeCards');
-    const themes = [['', 'Green', '#09090b', '#18181b', '#10b981'], ['orel', 'Eagle', '#000', '#140000', '#c00000'], ['ocean', 'Ocean', '#020b16', '#08192e', '#0284c7'], ['neon', 'Neon', '#0a0414', '#17092b', '#a21caf'], ['zlato', 'Gold', '#0c0a05', '#1a160b', '#d4a017']];
-    const mark = () => box.querySelectorAll('button').forEach(b => b.style.outline = b.dataset.id === (document.documentElement.dataset.theme || '') ? '2px solid #fff' : 'none');
-    themes.forEach(([id, name, bg, panel, accent]) => {
-      const b = document.createElement('button');
-      b.type = 'button'; b.dataset.id = id;
-      b.style.cssText = 'border-radius:12px;padding:6px;border:1px solid #444;color:#fff;font-size:11px;background:' + bg;
-      const bar = (c, ht, w) => '<div style="margin:3px auto;border-radius:4px;background:' + c + ';height:' + ht + 'px;width:' + w + '"></div>';
-      b.innerHTML = bar(panel, 10, '100%') + '<div style="font:700 16px monospace;margin:6px 0">12.34</div>' + bar(accent, 8, '70%') + bar(panel, 16, '100%') + '<span>' + name + '</span>';
-      b.addEventListener('click', () => {
-        if (id) document.documentElement.dataset.theme = id; else delete document.documentElement.dataset.theme;
-        try { localStorage.setItem('splitTimerTheme', id); } catch (e) {}
-        mark();
-      });
-      box.appendChild(b);
-    });
-    mark();
-
-    const cs = {'Timers':'Časovače','Normal Timer':'Běžný časovač','Algorithms':'Algoritmy','Timer':'Časovač','History':'Historie','Stats':'Statistiky','Customize steps':'Upravit kroky','Cancel solve':'Zrušit složení','Cancel solve?':'Zrušit složení?','Cancel':'Zrušit','Ready':'Připraven','Tap or press Space to start inspection':'Ťukni nebo stiskni mezerník pro start inspekce','Next solve':'Další složení','Scramble':'Zamíchání','Phase':'Fáze','Time':'Čas','Share':'Podíl','Delete this solve':'Smazat toto složení','Clear all':'Smazat vše','Averages & Stats':'Průměry a statistiky','Best':'Nejlepší','Phase Averages':'Průměry fází','Individual Solves':'Jednotlivá složení','Hold row to delete':'Podrž řádek pro smazání','No solves recorded yet for this selection.':'Zatím tu nejsou žádná složení.','Back to timer':'Zpět na časovač','Settings':'Nastavení','Theme':'Motiv','Language':'Jazyk','15s Inspection':'15s inspekce','Yellow countdown before starting':'Žlutý odpočet před startem','Inspection Beeps':'Pípání při inspekci','Audio cues at 8s and 12s':'Zvuk v 8. a 12. sekundě','Haptic Vibration':'Vibrace','Short vibration on splits & warnings':'Krátké zavibrování při mezičasech a varováních','Import / Backup':'Import / záloha','Import':'Importovat','Export JSON backup':'Exportovat zálohu JSON','Cloud Sync':'Synchronizace','Sign in / up':'Přihlásit / registrovat','Sync now':'Synchronizovat','Done':'Hotovo','Save':'Uložit','Delete':'Smazat','Copy':'Kopírovat','Close':'Zavřít','Default':'Výchozí','Clear history?':'Smazat historii?','Delete solve?':'Smazat složení?','Search case or moves':'Hledat případ nebo tahy','Email':'E-mail','Password':'Heslo'};
-    let lang = 'en';
-    try { lang = localStorage.getItem('splitTimerLang') || 'en'; } catch (e) {}
-    const seen = new WeakMap();
-    const tr = (obj, key) => {
-      const cur = obj[key], rec = seen.get(obj);
-      const en = rec && rec.out === cur ? rec.en : cur;
-      const t = en.trim(), out = lang === 'cs' && cs[t] ? en.replace(t, cs[t]) : en;
-      seen.set(obj, { en, out });
-      if (out !== cur) obj[key] = out;
-    };
-    const apply = () => {
-      const walk = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
-      let n; while ((n = walk.nextNode())) if (!n.parentElement.closest('script, style')) tr(n, 'nodeValue');
-      document.querySelectorAll('input[placeholder]').forEach(i => tr(i, 'placeholder'));
-    };
-    const select = document.getElementById('settingLang');
-    select.value = lang;
-    select.addEventListener('change', () => { lang = select.value; try { localStorage.setItem('splitTimerLang', lang); } catch (e) {} apply(); });
-    new MutationObserver(apply).observe(document.body, { childList: true, characterData: true, subtree: true });
-    apply();
-  })();
   </script>
 </body>
 </html>
