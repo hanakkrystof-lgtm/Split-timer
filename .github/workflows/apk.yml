@@ -17,6 +17,7 @@ jobs:
       - run: mkdir -p www && cp index.html www/
       - run: npm install
       - run: npx cap add android
+      - run: mkdir -p assets && cp logo.png assets/ && npx -y @capacitor/assets generate --android --iconBackgroundColor '#000000' --splashBackgroundColor '#000000'
       - run: npx cap sync android
       - run: cd android && chmod +x gradlew && ./gradlew assembleDebug
       - run: cp android/app/build/outputs/apk/debug/app-debug.apk split-timer.apk
